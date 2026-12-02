@@ -1,0 +1,11 @@
+node_modules
+dist
+dev-dev
+dev-dist
+.env
+.env.*
+!.env.example
+playwright-report
+test-results
+*.log
+.DS_Store

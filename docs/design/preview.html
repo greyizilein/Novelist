@@ -1,0 +1,474 @@
+<title>Offline Writer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+/* Layout concept: a night desk. One calm reading column, a sidebar on wide screens, the manuscript always the brightest thing on screen.
+   Colour: slate ink ground, warm paper text, one "blue pencil" accent used only for actions and for marking the model's words.
+   Type: Literata for the manuscript and headings, Hanken Grotesk for controls, JetBrains Mono for speeds and sizes. */
+:root {
+  --bg: #101317; --surface: #171B20; --surface-2: #1E232A; --line: #2A3038;
+  --fg: #E7E3D9; --fg-2: #A9AFB6; --fg-3: #8A9199;
+  --accent: #7EA6E0; --accent-ink: #0B1420; --accent-soft: rgba(126,166,224,.14);
+  --ok: #7BC9A0; --warn: #E3B35C; --bad: #E58A80;
+  --scrim: rgba(5,7,9,.62);
+  --serif: "Literata", Georgia, "Times New Roman", serif;
+  --ui: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 14px; --r-sm: 10px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #F1F2F0; --surface: #FAFAF8; --surface-2: #E8EAE7; --line: #D5D8D3;
+    --fg: #1B1F23; --fg-2: #4D555D; --fg-3: #5E666E;
+    --accent: #2F5EA3; --accent-ink: #FFFFFF; --accent-soft: rgba(47,94,163,.10);
+    --ok: #1E7A4F; --warn: #80520A; --bad: #A8362B; --scrim: rgba(20,24,28,.45);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #F1F2F0; --surface: #FAFAF8; --surface-2: #E8EAE7; --line: #D5D8D3;
+  --fg: #1B1F23; --fg-2: #4D555D; --fg-3: #5E666E;
+  --accent: #2F5EA3; --accent-ink: #FFFFFF; --accent-soft: rgba(47,94,163,.10);
+  --ok: #1E7A4F; --warn: #80520A; --bad: #A8362B; --scrim: rgba(20,24,28,.45);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 var(--ui); -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.05rem; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--fg-2); } .faint { color: var(--fg-3); }
+.small { font-size: .875rem; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); font-weight: 600; }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+svg.i { flex: none; display: block; }
+
+/* preview strip */
+.pv { background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.pv-in { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding-block: 8px; }
+.pv-in p { font-size: .78rem; color: var(--fg-2); }
+.seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.seg button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font-size: .8rem; color: var(--fg-2); min-height: 32px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* shell */
+.shell { min-height: 100vh; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.top-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.mark { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 600; font-size: 1.05rem; text-decoration: none; color: var(--fg); background: none; border: 0; padding: 0; }
+.pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: .8rem; color: var(--fg-2); min-height: 36px; max-width: 62vw; }
+.pill span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3); flex: none; }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+.view { max-width: 680px; margin: 0 auto; padding-block: 24px 120px; display: flex; flex-direction: column; gap: 24px; }
+.view[hidden] { display: none !important; }
+.head { display: flex; flex-direction: column; gap: 8px; }
+
+.tabbar { position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; padding: 8px 4px; text-decoration: none; color: var(--fg-3); font-size: .72rem; font-weight: 500; }
+.tab[aria-current="page"] { color: var(--accent); }
+.tab-brand { display: none; }
+body[data-route="welcome"] .tabbar, body[data-route="write"] .tabbar { display: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-2); font-weight: 600; text-decoration: none; color: var(--fg); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.ghost { background: none; }
+.btn.danger { color: var(--bad); }
+.btn.sm { min-height: 44px; padding: 0 14px; font-size: .9rem; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; background: none; color: var(--fg-2); }
+.icon-btn:hover { background: var(--surface-2); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: .85rem; font-weight: 600; color: var(--fg-2); }
+.input { min-height: 48px; width: 100%; padding: 10px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); }
+textarea.input { min-height: 120px; resize: vertical; line-height: 1.5; }
+.note { display: flex; gap: 10px; align-items: flex-start; font-size: .875rem; color: var(--fg-2); background: var(--surface-2); border-radius: var(--r-sm); padding: 12px 14px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.steps li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; }
+.steps .n { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: .85rem; color: var(--accent); }
+.steps b { display: block; margin-bottom: 2px; }
+
+/* welcome */
+.hero { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; }
+.hero h1 { font-size: 2.4rem; }
+.hero .lead { font-family: var(--serif); font-size: 1.15rem; color: var(--fg-2); }
+
+/* lists */
+.list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+.item { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 0; background: none; text-align: left; width: 100%; min-height: 72px; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item:hover { background: var(--surface-2); }
+.item .meta { font-size: .8rem; color: var(--fg-3); display: flex; gap: 8px; flex-wrap: wrap; }
+.tag { font-size: .72rem; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--fg-2); }
+.tag.on { border-color: var(--accent); color: var(--accent); }
+
+/* write */
+.wtop { display: flex; align-items: center; gap: 4px; }
+.wtitle { flex: 1; min-width: 0; font-family: var(--serif); font-weight: 600; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms { font-family: var(--serif); font-size: 1.1rem; line-height: 1.75; display: flex; flex-direction: column; gap: 1.1em; max-width: 62ch; }
+.ms p.ai { border-left: 2px solid var(--accent); padding-left: 14px; margin-left: -16px; }
+.ms[contenteditable="true"] { outline: 1px dashed var(--accent); outline-offset: 10px; border-radius: 4px; }
+.caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); vertical-align: text-bottom; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.acts { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: -4px; }
+.stat { font-family: var(--mono); font-size: .75rem; color: var(--fg-3); margin-left: auto; font-variant-numeric: tabular-nums; }
+.composer { position: fixed; z-index: 24; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.composer-in { max-width: 680px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
+.composer .input { min-height: 48px; border-radius: 24px; padding: 12px 18px; }
+.composer .go { height: 48px; flex: none; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg-2); font-size: .85rem; }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* sliders */
+.slider { display: flex; flex-direction: column; gap: 6px; }
+.slider .lab { display: flex; justify-content: space-between; font-size: .9rem; }
+.slider .lab span:last-child { font-family: var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); background: none; }
+.hint { font-size: .8rem; color: var(--fg-3); }
+
+/* sheet */
+.scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; z-index: 41; left: 0; right: 0; bottom: 0; max-height: 86vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 20px 20px 0 0; padding-top: 12px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateY(105%); transition: transform .25s ease; visibility: hidden; }
+.sheet.open { transform: none; visibility: visible; }
+.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 16px; }
+.sheet-in { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+.toast { position: fixed; z-index: 60; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+pre.code { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 14px; font-family: var(--mono); font-size: .78rem; line-height: 1.6; overflow-x: auto; color: var(--fg-2); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; font-size: .9rem; }
+.kv dt { color: var(--fg-2); } .kv dd { margin: 0; font-family: var(--mono); font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.empty { text-align: center; padding: 32px 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+@media (min-width: 880px) {
+  body:not([data-route="welcome"]) .shell { padding-left: 232px; }
+  body:not([data-route="welcome"]) #markLink { visibility: hidden; }
+  .tabbar { top: 0; right: auto; bottom: 0; width: 232px; flex-direction: column; justify-content: flex-start; border-top: 0; border-right: 1px solid var(--line); padding-top: 24px; gap: 4px; }
+  body[data-route="write"] .tabbar { display: flex; }
+  .tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 20px; font-size: .95rem; }
+  .tab-brand { display: flex; align-items: center; gap: 10px; padding: 0 20px 20px; font-family: var(--serif); font-weight: 600; font-size: 1.05rem; }
+  .composer { left: 232px; }
+  .sheet { inset: 0 0 0 auto; width: 400px; max-height: none; border-radius: 0; border-width: 0 0 0 1px; transform: translateX(105%); padding-top: 24px; }
+  .sheet.open { transform: none; }
+  .sheet .grab { display: none; }
+  .toast { bottom: 96px; }
+  .view { padding-block: 40px 140px; }
+}
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } .sheet, .scrim, .toast { transition: none; } }
+</style>
+
+<div class="shell">
+  <div class="pv"><div class="pv-in gut" style="max-width:1200px;margin:0 auto">
+    <p>Design preview. Example text and numbers. Nothing here is connected.</p>
+    <div class="seg" role="group" aria-label="Preview the session as">
+      <button type="button" data-ss="on" aria-pressed="true">Connected</button>
+      <button type="button" data-ss="none" aria-pressed="false">No session</button>
+      <button type="button" data-ss="ended" aria-pressed="false">Ended</button>
+    </div>
+  </div></div>
+
+  <header class="top"><div class="top-in gut" style="max-width:1200px;margin:0 auto">
+    <a class="mark" href="#drafts" id="markLink"><span data-logo></span><span>Offline Writer</span></a>
+    <a class="pill" href="#session" id="statusPill" aria-live="polite"><span class="dot ok"></span><span class="t">Lumimaid 8B · 38 tok/s</span></a>
+  </div></header>
+
+  <main>
+  <!-- WELCOME -->
+  <section class="view gut" data-view="welcome" hidden>
+    <div class="hero">
+      <span data-logo data-size="56"></span>
+      <h1>Your models. Your words.</h1>
+      <p class="lead">Write with the AI models you already own, running fast on a free cloud GPU. Start a session, tap one link, write.</p>
+      <div class="row"><a class="btn primary" href="#session">Get started</a></div>
+    </div>
+    <ol class="steps">
+      <li><span class="n">1</span><div><b>Start a session</b><span class="muted">Open the notebook in Colab and press Run all. It loads your model.</span></div></li>
+      <li><span class="n">2</span><div><b>Tap the link it prints</b><span class="muted">Offline Writer connects by itself and sets the right format for the model.</span></div></li>
+      <li><span class="n">3</span><div><b>Write</b><span class="muted">Your drafts stay on this device. Export them whenever you like.</span></div></li>
+    </ol>
+  </section>
+
+  <!-- SESSION -->
+  <section class="view gut" data-view="session" hidden>
+    <div class="head"><span class="eyebrow">Session</span><h1 id="sessH">Start a session</h1></div>
+
+    <div data-ss-view="none" class="stack" style="gap:24px">
+      <ol class="steps">
+        <li><span class="n">1</span><div class="stack" style="gap:8px"><div><b>Open the notebook in Colab</b><span class="muted">Sign in to Google, then open the Offline Writer notebook.</span></div><div class="row"><a class="btn sm" href="#notebook">Get the notebook</a></div></div></li>
+        <li><span class="n">2</span><div><b>Pick your model, then press Run all</b><span class="muted">In Colab, choose Runtime, then Run all. Allow Google Drive when asked.</span></div></li>
+        <li><span class="n">3</span><div><b>Tap the Offline Writer link</b><span class="muted">After about a minute it appears at the bottom of the notebook. Tapping it connects this app.</span></div></li>
+      </ol>
+      <div class="card">
+        <div class="field"><label for="link">Or paste the session link</label>
+          <input class="input mono" id="link" inputmode="url" autocomplete="off" placeholder="https://random-words.trycloudflare.com" style="font-size:.9rem"></div>
+        <button class="btn primary" type="button" id="connectBtn">Connect</button>
+      </div>
+      <div class="note"><span data-i="clock" data-size="18"></span><p>Free Colab sessions can end after about 90 minutes without activity. Your drafts stay on this device.</p></div>
+    </div>
+
+    <div data-ss-view="on" class="stack" style="gap:24px" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:1.2rem">Llama-3-Lumimaid-8B v0.1</h2><span class="tag on">Connected</span></div>
+        <dl class="kv">
+          <dt>Format</dt><dd>Llama 3, set automatically</dd>
+          <dt>Size</dt><dd>Q4_K_M, 4.9 GB</dd>
+          <dt>GPU</dt><dd>Tesla T4, 15 GB</dd>
+          <dt>Speed</dt><dd>38 tok/s</dd>
+          <dt>Context</dt><dd>8,192 tokens</dd>
+          <dt>Connected for</dt><dd>42 min</dd>
+        </dl>
+      </div>
+      <div class="row"><a class="btn primary" href="#drafts">Start writing</a><button class="btn ghost" type="button" data-set-ss="none">Disconnect</button></div>
+      <div class="note"><span data-i="clock" data-size="18"></span><p>This session may end after about 90 minutes without activity. You will see a clear message, and your drafts stay on this device.</p></div>
+    </div>
+
+    <div data-ss-view="ended" class="stack" style="gap:24px" hidden>
+      <div class="card">
+        <p>Colab stopped the session. This usually happens after a long pause or when the daily free limit is reached.</p>
+        <p class="muted">Your drafts are safe on this device. Start a new session to keep writing.</p>
+      </div>
+      <div class="row"><button class="btn primary" type="button" data-set-ss="none">Start a new session</button></div>
+    </div>
+  </section>
+
+  <!-- DRAFTS -->
+  <section class="view gut" data-view="drafts" hidden>
+    <div class="head"><span class="eyebrow">Drafts</span><h1>What are you writing?</h1></div>
+    <div class="row"><a class="btn primary" href="#write" data-new>New draft</a><button class="btn ghost" type="button" id="emptyToggle">Show empty state</button></div>
+    <div class="list" id="draftList">
+      <a class="item" href="#write" style="text-decoration:none;color:inherit"><h3>The Salt Road, chapter 3</h3><span class="muted small">Amara reached the last well before dark. The rope was frayed…</span><span class="meta"><span class="tag on">Storyteller</span><span class="mono">2,140 words</span><span>Edited 12 min ago</span></span></a>
+      <a class="item" href="#write" style="text-decoration:none;color:inherit"><h3>Cover letter, rewritten</h3><span class="muted small">I'm writing about the product role you posted last week…</span><span class="meta"><span class="tag">Humaniser</span><span class="mono">380 words</span><span>Yesterday</span></span></a>
+      <a class="item" href="#write" style="text-decoration:none;color:inherit"><h3>Untitled</h3><span class="muted small">Rain had been falling on the harbour for three days…</span><span class="meta"><span class="tag on">Storyteller</span><span class="mono">96 words</span><span>3 days ago</span></span></a>
+    </div>
+    <div class="empty card" id="draftEmpty" hidden>
+      <h2>No drafts yet</h2>
+      <p class="muted">Start a draft, pick a prompt, and let the model carry on from your first line.</p>
+      <a class="btn primary" href="#write">Write your first draft</a>
+    </div>
+  </section>
+
+  <!-- WRITE -->
+  <section class="view gut" data-view="write" hidden>
+    <div class="wtop">
+      <a class="icon-btn" href="#drafts" aria-label="Back to drafts" data-i="back"></a>
+      <div class="wtitle" id="wtitle">The Salt Road, chapter 3</div>
+      <button class="icon-btn" type="button" id="openPrompts" aria-label="Choose a prompt" data-i="prompts"></button>
+      <button class="icon-btn" type="button" id="openOpts" aria-label="Model settings" data-i="options"></button>
+    </div>
+    <div class="row"><span class="tag on" id="promptTag">Storyteller</span><span class="faint small mono">2,140 words · 8,192 context</span></div>
+    <div class="ms" id="ms" aria-label="Manuscript">
+      <p>Amara reached the last well before dark. The rope was frayed where the bucket had worn it, and somewhere behind her the caravan bells had gone quiet.</p>
+      <p class="ai">She knelt at the stone rim and listened. Water moved far below, slow and heavy, the way a sleeper breathes. Her canteen was nearly empty, but she did not drop the bucket yet. Something in the sand beside the well had been disturbed, and it had not been the wind.</p>
+    </div>
+    <div class="acts" id="acts">
+      <button class="btn ghost sm" type="button" id="regen"><span data-i="redo" data-size="18"></span>Regenerate</button>
+      <button class="btn ghost sm" type="button" id="editBtn"><span data-i="edit" data-size="18"></span><span id="editLbl">Edit</span></button>
+      <button class="btn ghost sm" type="button" id="copyBtn"><span data-i="copy" data-size="18"></span>Copy</button>
+      <span class="stat" id="stat" aria-live="polite">212 tokens · 5.6 s · 38 tok/s</span>
+    </div>
+  </section>
+
+  <!-- PROMPTS -->
+  <section class="view gut" data-view="prompts" hidden>
+    <div class="head"><span class="eyebrow">Prompts</span><h1>Your prompts</h1><p class="muted">A prompt tells the model how to write. Pick one per draft. The wording below is a starting point you can change.</p></div>
+    <div class="list" id="promptList"></div>
+    <button class="btn" type="button" id="newPrompt"><span data-i="plus" data-size="18"></span>New prompt</button>
+  </section>
+
+  <!-- OPTIONS -->
+  <section class="view gut" data-view="options" hidden>
+    <div class="head"><span class="eyebrow">Options</span><h1>Settings</h1></div>
+    <div class="card"><h2 style="font-size:1.1rem">Model settings</h2><p class="muted small">For Llama-3-Lumimaid-8B. Saved for this model only.</p><div id="optSamplers" class="stack" style="gap:16px"></div></div>
+    <div class="card"><h2 style="font-size:1.1rem">Look</h2>
+      <div class="seg" role="group" aria-label="Theme" style="align-self:flex-start">
+        <button type="button" data-theme-set="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+      </div></div>
+    <div class="card"><h2 style="font-size:1.1rem">Your data</h2><p class="muted small">Drafts and prompts live only on this device.</p>
+      <div class="row"><button class="btn sm" type="button" data-toast="Exported 3 drafts (preview only)">Export all</button><button class="btn sm" type="button" data-toast="Choose a file to import (preview only)">Import</button></div>
+      <div id="delWrap"><button class="btn sm danger" type="button" id="delBtn">Delete everything on this device</button></div>
+    </div>
+  </section>
+
+  <!-- NOTEBOOK -->
+  <section class="view gut" data-view="notebook" hidden>
+    <div class="head"><a class="muted small" href="#session">← Session</a><h1>Get the notebook</h1><p class="muted">One notebook starts your model on Colab's free GPU and gives you the link for this app.</p></div>
+    <div class="card">
+      <div class="seg" role="group" aria-label="Model source" style="align-self:flex-start"><button type="button" data-src="drive" aria-pressed="true">Google Drive</button><button type="button" data-src="hf" aria-pressed="false">Hugging Face link</button></div>
+      <div data-src-view="drive" class="stack">
+        <div class="field"><label for="mdl">Model in your Drive "Models" folder</label>
+          <select class="input" id="mdl"><option>Llama-3-Lumimaid-8B-v0.1.q4_k_m.gguf</option><option>L3-8B-Stheno-v3.2-IQ4_XS-imat.gguf</option><option>gemma-3-4b-it-abliterated-q4_k_m.gguf</option><option>dolphin-2.9.4-llama3.1-8b-IQ2_M.gguf</option></select></div>
+        <p class="hint">Upload one or two models to Drive once. Starting a session copies the file inside Google's servers, so it uses none of your mobile data.</p>
+      </div>
+      <div data-src-view="hf" class="stack" hidden>
+        <div class="field"><label for="hf">Link to a .gguf file on Hugging Face</label><input class="input mono" id="hf" placeholder="https://huggingface.co/…/model.Q4_K_M.gguf" style="font-size:.85rem"></div>
+        <p class="hint">Colab downloads it on Google's side, which uses none of your mobile data. The file is deleted when the session ends, so it downloads again next time.</p>
+      </div>
+      <div class="field"><label for="ctx">Context size</label><select class="input" id="ctx"><option>4096</option><option selected>8192</option><option>16384</option></select></div>
+    </div>
+    <pre class="code" aria-label="Notebook preview">#@title 1. Mount Drive and pick your model
+from google.colab import drive
+drive.mount('/content/drive')
+
+#@title 2. Start the session
+!./koboldcpp --model "$LOCAL_MODEL" --usecublas \
+  --gpulayers 99 --contextsize $CONTEXT_SIZE --remotetunnel</pre>
+    <div class="row"><button class="btn primary" type="button" data-toast="Notebook copied (preview only)"><span data-i="copy" data-size="18"></span>Copy notebook</button><button class="btn" type="button" data-toast="Notebook saved (preview only)">Download .ipynb</button></div>
+    <div class="note"><span data-i="clock" data-size="18"></span><p>Use the T4 GPU: in Colab choose Runtime, Change runtime type, then T4 GPU, before you press Run all.</p></div>
+  </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <div class="tab-brand"><span data-logo data-size="28"></span>Offline Writer</div>
+    <a class="tab" href="#drafts" data-tab="drafts"><span data-i="drafts"></span>Drafts</a>
+    <a class="tab" href="#prompts" data-tab="prompts"><span data-i="prompts"></span>Prompts</a>
+    <a class="tab" href="#session" data-tab="session"><span data-i="session"></span>Session</a>
+    <a class="tab" href="#options" data-tab="options"><span data-i="options"></span>Settings</a>
+  </nav>
+
+  <div class="composer gut" id="composer" hidden><div class="composer-in">
+    <label class="muted" for="instr" style="position:absolute;left:-9999px">Tell the model what happens next</label>
+    <input class="input" id="instr" placeholder="Tell the model what happens next" autocomplete="off">
+    <button class="btn primary go" type="button" id="goBtn"><span data-i="play" data-size="18"></span><span id="goLbl">Continue</span></button>
+  </div></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet gut" id="sheet" aria-label="Panel" role="dialog" aria-modal="true"><div class="grab"></div><div class="sheet-in" id="sheetIn"></div></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const IC = {
+  drafts:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>',
+  prompts:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  session:'<path d="M3.5 10a12 12 0 0 1 17 0"/><path d="M7 13.5a7 7 0 0 1 10 0"/><circle cx="12" cy="18" r="1.2"/>',
+  options:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  stop:'<rect x="7" y="7" width="10" height="10" rx="1.5"/>', play:'<path d="M8 5l11 7-11 7z"/>',
+  redo:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>', copy:'<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', check:'<path d="M5 12l5 5 9-10"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const svg = (n, s=22) => `<svg class="i" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const logo = (s=28) => `<svg class="i" viewBox="0 0 48 48" width="${s}" height="${s}" role="img" aria-label="Offline Writer"><rect width="48" height="48" rx="11" fill="var(--surface-2)" stroke="var(--line)"/><path d="M14 15h20M14 22h14M14 29h8" stroke="var(--fg-2)" stroke-width="2.4" stroke-linecap="round" fill="none"/><rect x="27" y="26" width="3.4" height="11" rx="1" fill="var(--accent)"/></svg>`;
+const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
+function hydrate(root=document){ $$('[data-i]',root).forEach(e=>{ e.innerHTML = svg(e.dataset.i, +(e.dataset.size||22)); }); $$('[data-logo]',root).forEach(e=>{ e.innerHTML = logo(+(e.dataset.size||28)); }); }
+hydrate();
+
+let ss = 'on';
+const SSLABEL = { on:['ok','Lumimaid 8B · 38 tok/s'], none:['','No session'], ended:['bad','Session ended'] };
+function setSS(v){
+  ss = v;
+  $$('[data-ss]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.ss===v));
+  $$('[data-ss-view]').forEach(e=>e.hidden = e.dataset.ssView!==v);
+  const [c,t] = SSLABEL[v]; $('#statusPill .dot').className = 'dot '+c; $('#statusPill .t').textContent = t;
+  $('#sessH').textContent = v==='on' ? 'You are connected' : v==='ended' ? 'Session ended' : 'Start a session';
+}
+$$('[data-ss]').forEach(b=>b.onclick=()=>setSS(b.dataset.ss));
+$$('[data-set-ss]').forEach(b=>b.onclick=()=>setSS(b.dataset.setSs));
+$('#connectBtn').onclick=()=>{ setSS('on'); toast('Connected to Lumimaid 8B'); };
+
+let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
+$$('[data-toast]').forEach(b=>b.onclick=()=>toast(b.dataset.toast));
+
+const ROUTES = ['welcome','session','drafts','write','prompts','options','notebook'];
+function route(){
+  let r = location.hash.replace('#',''); if(!ROUTES.includes(r)) r = 'welcome';
+  document.body.dataset.route = r;
+  $$('[data-view]').forEach(v=>v.hidden = v.dataset.view!==r);
+  const tab = r==='notebook' ? 'session' : r==='write' ? 'drafts' : r;
+  $$('[data-tab]').forEach(a=> a.dataset.tab===tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  $('#composer').hidden = r!=='write';
+  $('.top').style.display = r==='welcome' ? 'none' : '';
+  closeSheet(); window.scrollTo(0,0);
+}
+addEventListener('hashchange', route);
+
+/* sliders */
+const SAMPLERS = [
+  ['Temperature','temp',0.9,0.2,1.5,0.05,'Higher is more surprising.'],
+  ['Min-P','minp',0.06,0,0.3,0.01,'Cuts unlikely words. Helps stop odd phrasing.'],
+  ['DRY repeat guard','dry',0.8,0,2,0.1,'Stops repeated sentence shapes.'],
+  ['Reply length','len',300,50,800,10,'Tokens per reply.']
+];
+function samplers(into){
+  into.innerHTML = `<div class="chips" role="group" aria-label="Presets"><button class="chip" type="button" aria-pressed="false">Tight</button><button class="chip" type="button" aria-pressed="true">Balanced</button><button class="chip" type="button" aria-pressed="false">Creative</button></div>` +
+    SAMPLERS.map(([l,k,v,mn,mx,st,h])=>`<div class="slider"><div class="lab"><label for="${into.id||'s'}-${k}">${l}</label><span>${v}</span></div><input id="${into.id||'s'}-${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${v}"><span class="hint">${h}</span></div>`).join('');
+  $$('input[type=range]',into).forEach(r=>r.oninput=()=>{ r.closest('.slider').querySelector('.lab span').textContent = r.value; });
+  $$('.chip',into).forEach(c=>c.onclick=()=>{ $$('.chip',into).forEach(x=>x.setAttribute('aria-pressed', x===c)); toast(c.textContent+' preset applied'); });
+}
+const os = $('#optSamplers'); os.id='optSamplers'; samplers(os);
+
+/* prompts */
+const PROMPTS = [
+  ['Storyteller','Built in','You are a novelist writing in close third person. Keep scenes concrete and sensory. Vary sentence length. Do not summarise or moralise. Continue from the last line without repeating it.', true],
+  ['Humaniser','Built in','Rewrite the text so it reads like a person wrote it. Use short, varied sentences, contractions and plain everyday verbs. Cut filler transitions such as moreover and furthermore. Keep the meaning and every fact unchanged.', false],
+  ['Noir narrator','Yours','First person, tired and dry. Short paragraphs. Rain, neon and bad coffee are allowed once per scene, not more.', false]
+];
+function drawPrompts(open=-1){
+  $('#promptList').innerHTML = PROMPTS.map(([n,t,body,on],i)=>`<div class="item" style="gap:10px"><button type="button" data-p="${i}" class="row" style="justify-content:space-between;width:100%;background:none;border:0;padding:0;text-align:left;min-height:44px"><span class="stack" style="gap:2px"><h3>${n}</h3><span class="muted small">${body.slice(0,70)}…</span></span><span class="row" style="gap:6px"><span class="tag">${t}</span>${on?'<span class="tag on">In use</span>':''}</span></button>${open===i?`<div class="stack"><div class="field"><label for="pb${i}">Instruction</label><textarea class="input" id="pb${i}">${body}</textarea></div><div class="row"><button class="btn primary sm" type="button" data-use="${i}">Use for new drafts</button><button class="btn ghost sm" type="button" data-toast="Saved (preview only)">Save changes</button></div></div>`:''}</div>`).join('');
+  $$('[data-p]').forEach(b=>b.onclick=()=>drawPrompts(open===+b.dataset.p?-1:+b.dataset.p));
+  $$('[data-use]').forEach(b=>b.onclick=()=>{ PROMPTS.forEach((p,j)=>p[3]=j===+b.dataset.use); $('#promptTag').textContent = PROMPTS[+b.dataset.use][0]; drawPrompts(-1); toast(PROMPTS[+b.dataset.use][0]+' is now in use'); });
+  $$('[data-toast]',$('#promptList')).forEach(b=>b.onclick=()=>toast(b.dataset.toast));
+}
+drawPrompts();
+$('#newPrompt').onclick=()=>{ PROMPTS.push(['New prompt','Yours','Write your instruction here.',false]); drawPrompts(PROMPTS.length-1); };
+
+/* sheet */
+function openSheet(html, after){ $('#sheetIn').innerHTML = html; hydrate($('#sheetIn')); $('#sheet').classList.add('open'); $('#scrim').classList.add('open'); after&&after(); const f=$('#sheetIn button, #sheetIn input'); f&&f.focus(); }
+function closeSheet(){ $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); }
+$('#scrim').onclick = closeSheet;
+addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+$('#openOpts').onclick=()=>openSheet(`<div class="row" style="justify-content:space-between"><h2>Model settings</h2><button class="icon-btn" type="button" id="xs" aria-label="Close" data-i="close"></button></div><p class="muted small">Lumimaid 8B. Saved for this model only.</p><div id="wSam" class="stack" style="gap:16px"></div>`,()=>{ samplers($('#wSam')); $('#xs').onclick=closeSheet; });
+$('#openPrompts').onclick=()=>openSheet(`<div class="row" style="justify-content:space-between"><h2>Prompt for this draft</h2><button class="icon-btn" type="button" id="xs" aria-label="Close" data-i="close"></button></div><div class="stack">${PROMPTS.map((p,i)=>`<button class="btn" type="button" data-pick="${i}" style="justify-content:space-between">${p[0]}<span class="tag ${p[3]?'on':''}">${p[3]?'In use':p[1]}</span></button>`).join('')}</div>`,()=>{ $('#xs').onclick=closeSheet; $$('[data-pick]').forEach(b=>b.onclick=()=>{ PROMPTS.forEach((p,j)=>p[3]=j===+b.dataset.pick); $('#promptTag').textContent=PROMPTS[+b.dataset.pick][0]; drawPrompts(); closeSheet(); toast(PROMPTS[+b.dataset.pick][0]+' is now in use'); }); });
+
+/* write: streaming demo */
+const CONT = "A single line of footprints led away from the rim, bare feet, small, pressed deep at the toes as if whoever made them had been running. Amara counted eleven steps before the sand swallowed the trail. She pulled her scarf up over her mouth and followed the prints to the first dune.";
+let timer=null, streaming=false;
+function setGo(on){ streaming=on; $('#goLbl').textContent = on?'Stop':'Continue'; $('#goBtn span[data-i]').innerHTML = svg(on?'stop':'play',18); }
+function generate(){
+  if(ss!=='on'){ toast(ss==='ended'?'The session ended. Start a new one to keep writing.':'Start a session first.'); location.hash='#session'; return; }
+  if(streaming){ clearInterval(timer); setGo(false); $('.caret')?.remove(); return; }
+  const p = document.createElement('p'); p.className='ai'; $('#ms').appendChild(p);
+  const words = CONT.split(' '); let i=0; const t0=Date.now();
+  p.innerHTML='<span class="caret"></span>'; setGo(true);
+  timer = setInterval(()=>{
+    if(i>=words.length){ clearInterval(timer); setGo(false); p.querySelector('.caret')?.remove(); $('#stat').textContent=`${words.length*4/3|0} tokens · ${((Date.now()-t0)/1000).toFixed(1)} s · 38 tok/s`; $('#instr').value=''; return; }
+    p.insertBefore(document.createTextNode((i?' ':'')+words[i++]), p.querySelector('.caret'));
+    window.scrollTo({top:document.body.scrollHeight});
+  }, 70);
+}
+$('#goBtn').onclick=generate;
+$('#regen').onclick=()=>{ const a=$$('#ms p.ai'); if(a.length>1||ss==='on'){ a[a.length-1].remove(); } generate(); };
+let editing=false;
+$('#editBtn').onclick=()=>{ editing=!editing; $('#ms').contentEditable=editing; $('#editLbl').textContent=editing?'Done':'Edit'; if(editing) $('#ms').focus(); else toast('Saved on this device'); };
+$('#copyBtn').onclick=()=>{ const txt=$('#ms').innerText; (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Copied')).catch(()=>toast('Select the text to copy it')); };
+
+/* misc */
+$('#emptyToggle').onclick=()=>{ const e=$('#draftEmpty'); e.hidden=!e.hidden; $('#draftList').hidden=!e.hidden; $('#emptyToggle').textContent = e.hidden?'Show empty state':'Show drafts'; };
+$$('[data-theme-set]').forEach(b=>b.onclick=()=>{ document.documentElement.dataset.theme=b.dataset.themeSet; $$('[data-theme-set]').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
+$$('[data-src]').forEach(b=>b.onclick=()=>{ $$('[data-src]').forEach(x=>x.setAttribute('aria-pressed', x===b)); $$('[data-src-view]').forEach(v=>v.hidden=v.dataset.srcView!==b.dataset.src); });
+function renderDel(confirm){
+  const w=$('#delWrap');
+  w.innerHTML = confirm
+    ? '<p class="small" style="margin-bottom:10px">Delete 3 drafts and 3 prompts? This cannot be undone.</p><div class="row"><button class="btn sm danger" type="button" id="delYes">Delete</button><button class="btn sm ghost" type="button" id="delNo">Cancel</button></div>'
+    : '<button class="btn sm danger" type="button" id="delBtn">Delete everything on this device</button>';
+  if(confirm){ $('#delYes').onclick=()=>{ toast('Nothing deleted. This is a preview.'); renderDel(false); }; $('#delNo').onclick=()=>renderDel(false); }
+  else { $('#delBtn').onclick=()=>renderDel(true); }
+}
+renderDel(false);
+setSS('on'); route();
+</script>
