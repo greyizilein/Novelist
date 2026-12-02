@@ -1,12 +1,12 @@
-# Novelist: project tracker
+# Offline Writer: project tracker (repo: Novelist)
 
-**Current phase:** 1. Discovery and plan
-**Status in one line:** Product Plan written and waiting for the owner's answers and approval.
-**Next checkpoint:** Plan approval
+**Current phase:** 2. Brand and design
+**Status in one line:** Brand kit, design system, content guide and clickable preview ready; waiting for design approval.
+**Next checkpoint:** Design approval
 
 ## Links
 - Repo: https://github.com/greyizilein/Novelist (branch claude/offline-model-performance-j05olc)
-- Preview: not yet
+- Preview: https://claude.ai/artifact/X9EqWVwGK3PYYQfTijJDSg (private; source docs/design/preview.html)
 - Live web app: not yet
 - Play Store listing: not planned
 - Dashboards: none yet
@@ -14,8 +14,8 @@
 ## Phases
 | # | Phase | Status | Notes |
 |---|-------|--------|-------|
-| 1 | Discovery and plan | waiting for approval | docs/product-plan.md |
-| 2 | Brand and design | not started | |
+| 1 | Discovery and plan | done | docs/product-plan.md |
+| 2 | Brand and design | waiting for approval | docs/brand.md, docs/design-system.md, docs/content-guide.md, docs/design/preview.html |
 | 3 | Foundation | not started | |
 | 4 | Build | not started | |
 | 5 | Quality and hardening | not started | |
@@ -39,7 +39,7 @@
 ## Checkpoint approvals
 | Checkpoint | Date | What was approved | Notes |
 |------------|------|-------------------|-------|
-| 1. Plan | | | |
+| 1. Plan | 2026-12-02 | Plan with owner answers 1B, 2B, 3A, 4A, 5A | Approved by answering the questions |
 | 2. Design | | | |
 | 3. Web app | | | |
 | 4. Release | | | |
@@ -64,3 +64,4 @@
 ## Known issues
 - Colab free-tier rules may end tunnelled sessions (see plan, section 9).
 - KoboldCpp CORS and streaming behaviour not yet confirmed by test.
+- App name "Offline Writer" is similar to existing store apps; domain availability unconfirmed.

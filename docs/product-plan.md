@@ -1,10 +1,20 @@
-# Novelist: Product Plan (Checkpoint 1)
+# Offline Writer: Product Plan (Checkpoint 1)
 
-Status: draft for owner approval. Date: 2026-12-02.
+Status: approved with the owner's answers on 2026-12-02 (see below).
+
+## Owner's answers (recorded 2 December 2026)
+1. **Who is it for:** the owner and a few friends, free. (Changes from "just me": see "What this changes".)
+2. **Name:** Offline Writer.
+3. **Saving work:** on the device only, with export.
+4. **Android:** installable from the browser now; Play Store decided later.
+5. **Look:** dark, calm, writer-first (light mode also provided).
+
+**What answer 1B changes.** Friends will not have your models in your Drive, and each person needs their own Google account and Colab session. So the notebook page offers two model sources: your Drive, or a link to a .gguf file on Hugging Face that Colab downloads (this is the "model backup" you asked for, in its simplest form). There are still no accounts, no payments and no shared data, so nothing about hosting cost or legal exposure grows. A first-run guide has to make sense to someone who has never seen Colab. Each friend's drafts stay on their own device.
+
 
 ## 1. The idea in one line
 
-Novelist is a writing app for your phone and laptop that connects to your own AI models running on a free cloud GPU, so you get fast, uncensored writing without ever touching the technical setup.
+Offline Writer is a writing app for your phone and laptop that connects to your own AI models running on a free cloud GPU, so you get fast, uncensored writing without ever touching the technical setup.
 
 **Value proposition (for the app's first screen):** "Your own AI writing room. Open it, pick a model, write."
 
@@ -30,10 +40,10 @@ Novelist is a writing app for your phone and laptop that connects to your own AI
 ## 4. What the first version includes, and what comes later
 
 **First version (the smallest set that delivers the job):**
-1. **One-tap connect.** The Colab notebook ends by showing an "Open in Novelist" link. Tap it and the app connects. No copying of links. A clear "not connected" screen shows the three steps to start a session.
+1. **One-tap connect.** The Colab notebook ends by showing an "Open in Offline Writer" link. Tap it and the app connects. No copying of links. A clear "not connected" screen shows the three steps to start a session.
 2. **Model auto-detect.** The app asks the server which model is loaded and applies that model's chat format and best settings automatically (Llama 3, Gemma, ChatML).
 3. **Writing screen.** Streaming text as it is written, Stop, Regenerate, Continue, and edit any part of the text.
-4. **Prompt library.** Saved system prompts (Storyteller, Humanizer, and your own), one tap to switch.
+4. **Prompt library.** Saved system prompts (Storyteller, Humaniser, and your own), one tap to switch.
 5. **Settings presets.** Temperature, Min-P, DRY and other sliders saved per model, with sensible defaults.
 6. **Chats saved on your device.** Export and import as JSON, plain text and Markdown. Nothing leaves your phone except the text sent to your own Colab session.
 7. **Notebook page.** A page in the app that gives you the one-cell Colab notebook (tested), with the model dropdown for your Drive files.
@@ -91,7 +101,7 @@ Running cost for the first version: 0 naira.
 
 1. It is a personal tool for you, not a product for sale (question 1).
 2. No accounts or cloud sync in the first version; chats stay on your device.
-3. The name is "Novelist", matching your repository.
+3. The name is "Offline Writer" (your choice). The code repository is still called Novelist.
 4. The look is calm and writer-focused: a dark reading mode first, with a light mode.
 5. The app does not filter content. It is a neutral window onto your own models. What it writes is decided later, as you said.
 6. The notebook starts the model; the app cannot start Colab for you.

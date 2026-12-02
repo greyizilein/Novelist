@@ -3,12 +3,12 @@
 Read this file and everything in .exe/ before doing any work. (CLAUDE.md in this repo points to this file.)
 
 ## Product
-- What the app is: Novelist, a phone-first writing app that connects to the owner's own GGUF models running on KoboldCpp in Google Colab.
+- What the app is: Offline Writer (repo name: Novelist), a phone-first writing app that connects to the owner's own GGUF models running on KoboldCpp in Google Colab.
 - Product plan: docs/product-plan.md
-- Design system: docs/design-system.md (Phase 2)
-- Content guide: docs/content-guide.md (Phase 2)
+- Design system: docs/design-system.md and docs/brand.md; clickable reference docs/design/preview.html
+- Content guide: docs/content-guide.md (British spelling, no em dashes)
 
-## Stack (provisional until Checkpoint 1 is approved)
+## Stack
 - React, TypeScript (strict), Vite, Tailwind CSS, accessible headless components
 - No server and no database: chats live in the browser (IndexedDB)
 - PWA with a service worker (installable, offline shell)
