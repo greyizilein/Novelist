@@ -1,21 +1,159 @@
 import { useRef, useState } from 'react';
-import { db } from '../lib/appdb';
-import { deleteEverything, exportAll, importAll } from '../lib/db';
-import { downloadFile } from '../lib/notebook';
+import { Icon } from '../components/Icon';
 import { PromptsSection } from '../components/PromptsSection';
 import { SamplerControls } from '../components/SamplerControls';
+import { TopBar } from '../components/TopBar';
+import { db } from '../lib/appdb';
+import { deleteEverything, exportAll, importAll } from '../lib/db';
+import { FORMATS, type FormatId } from '../lib/formats';
+import { downloadFile } from '../lib/notebook';
+import { useLastRequest } from '../state/lastRequest';
 import { useSession } from '../state/session';
 import { useSettings, type Theme } from '../state/settings';
 import { useToast } from '../state/toast';
 import { msg } from '../messages';
 
 export function Settings() {
-  const session = useSession();
+  return (
+    <>
+      <TopBar
+        left={
+          <a className="icon-btn" href="#chat" aria-label={msg.settings.back}>
+            <Icon name="back" />
+          </a>
+        }
+        title={msg.settings.heading}
+      />
+      <section className="view gut">
+        <Connection />
+        <PromptsSection />
+        <ModelSettings />
+        <Look />
+        <YourData />
+        <Advanced />
+      </section>
+    </>
+  );
+}
+
+function Connection() {
+  const s = useSession();
+  const on = s.status === 'on' && s.info && s.profile && s.format;
+  return (
+    <div className="card">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.connectionHeading}</h2>
+        <span className={`tag${on ? ' on' : ''}`}>
+          {on
+            ? s.profile!.name
+            : s.status === 'ended'
+              ? msg.status.ended
+              : msg.settings.notConnected}
+        </span>
+      </div>
+      {on && (
+        <>
+          <p className="muted small mono" style={{ overflowWrap: 'anywhere' }}>
+            {s.info!.model}
+          </p>
+          <dl className="kv">
+            <dt>{msg.settings.kvFormat}</dt>
+            <dd>
+              {s.profile!.known
+                ? msg.settings.formatAuto(FORMATS[s.format!].label)
+                : msg.settings.formatUnknown(FORMATS[s.format!].label)}
+            </dd>
+            <dt>{msg.settings.kvContext}</dt>
+            <dd>{msg.settings.contextValue(s.info!.maxContext)}</dd>
+            <dt>{msg.settings.kvSpeed}</dt>
+            <dd>{s.speed > 0 ? `${Math.round(s.speed)} tok/s` : msg.settings.speedLater}</dd>
+          </dl>
+          {!s.profile!.known && (
+            <div className="field">
+              <label htmlFor="fmt">{msg.settings.unknownModelHelp}</label>
+              <select
+                id="fmt"
+                className="input"
+                value={s.format!}
+                onChange={(e) => s.setFormat(e.target.value as FormatId)}
+              >
+                {Object.values(FORMATS).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </>
+      )}
+      <div className="row">
+        {on ? (
+          <>
+            <a className="btn sm" href="#setup/change">
+              {msg.settings.changeModel}
+            </a>
+            <button className="btn sm ghost" type="button" onClick={s.disconnect}>
+              {msg.settings.disconnect}
+            </button>
+          </>
+        ) : (
+          <>
+            {s.status === 'ended' && (
+              <button className="btn primary sm" type="button" onClick={() => void s.retry()}>
+                {msg.settings.retry}
+              </button>
+            )}
+            <a className={`btn sm${s.status === 'ended' ? '' : ' primary'}`} href="#setup">
+              {msg.settings.setUp}
+            </a>
+          </>
+        )}
+      </div>
+      {on && <p className="muted small">{msg.settings.saveHours}</p>}
+    </div>
+  );
+}
+
+function ModelSettings() {
+  const s = useSession();
+  return (
+    <div className="card">
+      <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.modelHeading}</h2>
+      <p className="muted small">
+        {s.profile ? msg.settings.modelFor(s.profile.name) : msg.settings.modelNone}
+      </p>
+      <SamplerControls model={s.profile?.name ?? 'default'} idPrefix="opt" />
+    </div>
+  );
+}
+
+function Look() {
   const { theme, setTheme } = useSettings();
+  return (
+    <div className="card">
+      <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.lookHeading}</h2>
+      <div className="seg" role="group" aria-label="Theme" style={{ alignSelf: 'flex-start' }}>
+        {(
+          [
+            ['dark', msg.settings.dark],
+            ['light', msg.settings.light],
+            ['system', msg.settings.system],
+          ] as [Theme, string][]
+        ).map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={theme === id} onClick={() => setTheme(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function YourData() {
   const toast = useToast();
   const file = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState(false);
-  const modelKey = session.profile?.name ?? 'default';
 
   const doExport = async () => {
     const data = await exportAll(db);
@@ -40,78 +178,71 @@ export function Settings() {
   };
 
   return (
-    <section className="view gut">
-      <div className="head">
-        <span className="eyebrow">{msg.settings.eyebrow}</span>
-        <h1>{msg.settings.heading}</h1>
+    <div className="card">
+      <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.dataHeading}</h2>
+      <p className="muted small">{msg.settings.dataNote}</p>
+      <div className="row">
+        <button className="btn sm" type="button" onClick={doExport}>
+          {msg.settings.exportAll}
+        </button>
+        <button className="btn sm" type="button" onClick={() => file.current?.click()}>
+          {msg.settings.importFile}
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          aria-label={msg.settings.importFile}
+          onChange={(e) => void doImport(e.target.files?.[0])}
+        />
       </div>
-
-      <PromptsSection />
-
-      <div className="card">
-        <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.modelHeading}</h2>
-        <p className="muted small">
-          {session.profile ? msg.settings.modelFor(session.profile.name) : msg.settings.modelNone}
-        </p>
-        <SamplerControls model={modelKey} idPrefix="opt" />
-      </div>
-
-      <div className="card">
-        <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.lookHeading}</h2>
-        <div className="seg" role="group" aria-label="Theme" style={{ alignSelf: 'flex-start' }}>
-          {(
-            [
-              ['dark', msg.settings.dark],
-              ['light', msg.settings.light],
-              ['system', msg.settings.system],
-            ] as [Theme, string][]
-          ).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={theme === id} onClick={() => setTheme(id)}>
-              {label}
+      {!confirm ? (
+        <div>
+          <button className="btn sm danger" type="button" onClick={() => setConfirm(true)}>
+            {msg.settings.deleteAll}
+          </button>
+        </div>
+      ) : (
+        <div className="stack">
+          <p className="small">{msg.settings.deleteConfirm}</p>
+          <div className="row">
+            <button className="btn sm danger" type="button" onClick={doDelete}>
+              {msg.settings.deleteYes}
             </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="card">
-        <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.dataHeading}</h2>
-        <p className="muted small">{msg.settings.dataNote}</p>
-        <div className="row">
-          <button className="btn sm" type="button" onClick={doExport}>
-            {msg.settings.exportAll}
-          </button>
-          <button className="btn sm" type="button" onClick={() => file.current?.click()}>
-            {msg.settings.importFile}
-          </button>
-          <input
-            ref={file}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            aria-label={msg.settings.importFile}
-            onChange={(e) => void doImport(e.target.files?.[0])}
-          />
-        </div>
-        {!confirm ? (
-          <div>
-            <button className="btn sm danger" type="button" onClick={() => setConfirm(true)}>
-              {msg.settings.deleteAll}
+            <button className="btn sm ghost" type="button" onClick={() => setConfirm(false)}>
+              {msg.settings.cancel}
             </button>
           </div>
-        ) : (
-          <div className="stack">
-            <p className="small">{msg.settings.deleteConfirm}</p>
-            <div className="row">
-              <button className="btn sm danger" type="button" onClick={doDelete}>
-                {msg.settings.deleteYes}
-              </button>
-              <button className="btn sm ghost" type="button" onClick={() => setConfirm(false)}>
-                {msg.settings.cancel}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Advanced() {
+  const last = useLastRequest();
+  return (
+    <div className="card">
+      <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.advancedHeading}</h2>
+      <details className="more">
+        <summary>{msg.settings.lastPromptSummary}</summary>
+        <div className="stack">
+          <p className="muted small">{msg.settings.lastPromptNote}</p>
+          {last ? (
+            <>
+              <p className="small mono faint">
+                temperature {last.temperature} · min-p {last.minP} · up to {last.maxLength} tokens
+              </p>
+              <pre className="code" data-testid="last-request">
+                {last.prompt}
+              </pre>
+            </>
+          ) : (
+            <p className="muted small">{msg.settings.lastPromptNone}</p>
+          )}
+        </div>
+      </details>
+    </div>
   );
 }

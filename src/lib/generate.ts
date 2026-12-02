@@ -1,12 +1,7 @@
-import { buildContinuePrompt, buildInstructPrompt, FORMATS, type FormatId } from './formats';
-import type { Prompt, PromptMode, Segment } from './db';
+import { buildInstructPrompt, FORMATS, type FormatId, type Turn } from './formats';
+import type { Segment } from './db';
 import type { GenerateRequest } from './kobold';
 import type { Sampler } from './profiles';
-
-/** Built-in prompts without a saved mode: the Humaniser rewrites, everything else continues. */
-export function promptMode(p: Pick<Prompt, 'id' | 'mode'>): PromptMode {
-  return p.mode ?? (p.id === 'humaniser' ? 'instruct' : 'continue');
-}
 
 /** A cautious guess: three characters per token, so a prompt is never longer than the model's window. */
 export const estimateTokens = (text: string): number => Math.ceil(text.length / 3);
@@ -27,33 +22,48 @@ export function manuscriptText(segments: Segment[]): string {
     .join('\n\n');
 }
 
-export interface BuildInput {
-  mode: PromptMode;
+export interface ChatInput {
   format: FormatId;
+  /** The instruction for the model (the chosen prompt). */
   system: string;
-  segments: Segment[];
-  /** continue: what should happen next (optional). instruct: the text to rewrite. */
-  direction: string;
+  /** The conversation so far, ending with what the user just said. */
+  messages: Segment[];
+  /** Text the model has already written for its next reply. Used to carry on a reply that was cut off. */
+  prefill?: string;
   sampler: Sampler;
   maxContext: number;
 }
 
-const RESERVE = 96; // room for format tokens and the notes around the text
+const RESERVE = 96; // room for the format's special words
 
-export function buildRequest(input: BuildInput): GenerateRequest {
-  const { mode, format, system, segments, direction, sampler, maxContext } = input;
-  const room = Math.max(256, maxContext - sampler.maxLength - RESERVE);
-  const fixed = estimateTokens(system) + estimateTokens(direction.trim());
-  let prompt: string;
-  if (mode === 'instruct') {
-    const text = trimToBudget(direction.trim(), room - estimateTokens(system));
-    prompt = buildInstructPrompt(format, system, [{ role: 'user', text }]);
-  } else {
-    const body = trimToBudget(manuscriptText(segments), room - fixed);
-    prompt = buildContinuePrompt(system, body, direction.trim());
+/**
+ * Builds the request for one reply, in the model's own chat format. When the conversation is longer than
+ * the model can read, the oldest messages are dropped first. The instruction and the latest message stay.
+ */
+export function buildChatRequest(input: ChatInput): GenerateRequest {
+  const { format, system, messages, prefill = '', sampler, maxContext } = input;
+  const room = Math.max(
+    256,
+    maxContext - sampler.maxLength - RESERVE - estimateTokens(system) - estimateTokens(prefill),
+  );
+
+  const turns: Turn[] = messages.map((m) => ({
+    role: m.who === 'me' ? 'user' : 'assistant',
+    text: m.text,
+  }));
+  let kept: Turn[] = [];
+  let used = 0;
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const turn = turns[i]!;
+    const cost = estimateTokens(turn.text) + 8;
+    if (kept.length > 0 && used + cost > room) break;
+    kept.unshift(cost > room ? { ...turn, text: trimToBudget(turn.text, room - 8) } : turn);
+    used += cost;
   }
+  while (kept.length > 1 && kept[0]!.role !== 'user') kept = kept.slice(1);
+
   return {
-    prompt,
+    prompt: buildInstructPrompt(format, system, kept) + prefill,
     maxLength: sampler.maxLength,
     maxContext,
     temperature: sampler.temperature,

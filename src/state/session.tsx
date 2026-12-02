@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BadLinkError, normalizeBaseUrl, readConnectParam } from '../lib/link';
 import { connect as connectToKobold, getPerf, KoboldError, type SessionInfo } from '../lib/kobold';
@@ -25,10 +17,14 @@ interface SessionState {
   speed: number;
   connectedAt: number | null;
   error: string | null;
+  /** The address of the session, kept even after it ends so the app can try it again. */
+  baseUrl: string | null;
 }
 
 interface SessionApi extends SessionState {
   connectTo(input: string): Promise<void>;
+  /** Looks for the same session again, for when it stopped or the phone went to sleep. */
+  retry(): Promise<void>;
   disconnect(): void;
   setFormat(format: FormatId): void;
   /** The writing screen calls this when a request fails because the session is gone. */
@@ -48,7 +44,10 @@ const initial: SessionState = {
   speed: 0,
   connectedAt: null,
   error: null,
+  baseUrl: null,
 };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const Ctx = createContext<SessionApi | null>(null);
 
@@ -61,32 +60,54 @@ function errorText(err: unknown): string {
   return msg.errors.unreachable;
 }
 
+/** A session that is running again keeps the format the user picked if it is the same model. */
+function connected(s: SessionState, info: SessionInfo): SessionState {
+  const profile = detectProfile(info.model);
+  const same = s.info?.model === info.model && s.format;
+  return {
+    ...s,
+    status: 'on',
+    info,
+    profile,
+    format: same ? s.format : profile.format,
+    connectedAt: s.status === 'ended' && same ? s.connectedAt : Date.now(),
+    error: null,
+    baseUrl: info.baseUrl,
+  };
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>(initial);
-  const misses = useRef(0);
 
   const connectTo = useCallback(async (input: string) => {
     setState((s) => ({ ...s, status: 'connecting', error: null }));
     try {
       const baseUrl = normalizeBaseUrl(input);
       const info = await connectToKobold(baseUrl);
-      const profile = detectProfile(info.model);
       safeStorage.set(STORAGE_KEY, baseUrl);
       safeStorage.set('ow.onboarded', '1'); // connected once: next time the setup opens on its last step
-      misses.current = 0;
-      setState({
-        status: 'on',
-        info,
-        profile,
-        format: profile.format,
-        speed: 0,
-        connectedAt: Date.now(),
-        error: null,
-      });
+      setState((s) => connected({ ...s, status: 'none', speed: 0 }, info));
     } catch (err) {
-      setState((s) => ({ ...initial, status: s.info ? 'ended' : 'none', error: errorText(err) }));
+      // A session that was there before is "ended"; one that never was is just "not connected".
+      setState((s) => ({
+        ...s,
+        status: s.baseUrl ? 'ended' : 'none',
+        error: errorText(err),
+      }));
     }
   }, []);
+
+  const retry = useCallback(async () => {
+    const url = state.baseUrl;
+    if (!url) return;
+    setState((s) => ({ ...s, status: 'connecting', error: null }));
+    try {
+      const info = await connectToKobold(url);
+      setState((s) => connected({ ...s, status: 'ended' }, info));
+    } catch (err) {
+      setState((s) => ({ ...s, status: 'ended', error: errorText(err) }));
+    }
+  }, [state.baseUrl]);
 
   const disconnect = useCallback(() => {
     safeStorage.remove(STORAGE_KEY);
@@ -110,10 +131,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     const saved = safeStorage.get(STORAGE_KEY);
     if (saved) {
-      void connectTo(saved).then(() => {
-        // A saved link that no longer answers means the session ended while the app was closed.
-        setState((s) => (s.status === 'none' ? { ...s, status: 'ended', error: null } : s));
-      });
+      setState((s) => ({ ...s, baseUrl: saved }));
+      void connectTo(saved);
     }
   }, [connectTo]);
 
@@ -126,26 +145,77 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, [connectTo]);
 
-  // While connected, check every few seconds. Two misses in a row means the session ended.
+  // While connected, look every few seconds. A phone that was asleep is not the same as a stopped
+  // session, so nothing is judged while the app is out of sight, and coming back triggers a fresh look
+  // with a few patient tries before the session is called ended.
   useEffect(() => {
     if (state.status !== 'on' || !state.info) return;
     const baseUrl = state.info.baseUrl;
-    const timer = setInterval(async () => {
+    let stopped = false;
+    let misses = 0;
+    const end = () => setState((s) => (s.status === 'on' ? { ...s, status: 'ended' } : s));
+    const check = async (): Promise<boolean> => {
       try {
         const perf = await getPerf(baseUrl);
-        misses.current = 0;
+        misses = 0;
         if (perf.evalSpeed > 0) setState((s) => ({ ...s, speed: perf.evalSpeed }));
+        return true;
       } catch {
-        misses.current += 1;
-        if (misses.current >= 2) setState((s) => ({ ...s, status: 'ended' }));
+        misses += 1;
+        return false;
       }
+    };
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      if (!(await check()) && misses >= 3 && !stopped) end();
     }, pollMs());
-    return () => clearInterval(timer);
+    const wake = async () => {
+      if (document.hidden) return;
+      for (let i = 0; i < 3; i++) {
+        if (await check()) return;
+        if (stopped) return;
+        await sleep(3000);
+      }
+      if (!stopped) end();
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('focus', wake);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
+      window.removeEventListener('focus', wake);
+    };
   }, [state.status, state.info]);
 
+  // After a session ends, keep looking for it: it may only have been the phone or the network.
+  useEffect(() => {
+    if (state.status !== 'ended' || !state.baseUrl) return;
+    const baseUrl = state.baseUrl;
+    let stopped = false;
+    const look = async () => {
+      if (document.hidden || stopped) return;
+      try {
+        const info = await connectToKobold(baseUrl, { timeoutMs: 6000 });
+        if (!stopped) setState((s) => (s.status === 'ended' ? connected(s, info) : s));
+      } catch {
+        /* still gone: try again next time */
+      }
+    };
+    const timer = setInterval(look, Math.min(pollMs(), 10000));
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, [state.status, state.baseUrl]);
+
   const api = useMemo<SessionApi>(
-    () => ({ ...state, connectTo, disconnect, setFormat, markEnded, reportSpeed }),
-    [state, connectTo, disconnect, setFormat, markEnded, reportSpeed],
+    () => ({ ...state, connectTo, retry, disconnect, setFormat, markEnded, reportSpeed }),
+    [state, connectTo, retry, disconnect, setFormat, markEnded, reportSpeed],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

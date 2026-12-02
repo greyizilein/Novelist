@@ -52,9 +52,3 @@ export function buildInstructPrompt(format: FormatId, system: string, turns: Tur
     }
   }
 }
-
-/** Builds a plain "carry on from here" prompt: the instruction as a note, then the manuscript. */
-export function buildContinuePrompt(system: string, manuscript: string, direction = ''): string {
-  const note = [system, direction && `Next: ${direction}`].filter(Boolean).join('\n');
-  return note ? `[${note}]\n\n${manuscript}` : manuscript;
-}

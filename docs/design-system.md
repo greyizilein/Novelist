@@ -23,13 +23,15 @@ Buttons (primary, secondary, ghost, danger; 48 px, small 44 px), icon buttons (4
 
 ## Screens (all in the preview)
 
-1. Start: a four-step swipeable onboarding (what you write, model, creativity, Open Colab); once connected, a short Ready screen with Start writing
-2. Session: not connected, connected, ended
-3. Drafts (list and empty state)
-4. Write (streaming, Stop, Regenerate, Edit, Copy, prompt sheet, settings sheet)
-5. Prompts (list, expand to edit, new)
-6. Settings (model settings and presets, look, your data)
-7. Get the notebook (Drive or Hugging Face link, context size)
+1. Chat (home): top bar with a chats menu, the chat title and connection status, a + for a new chat and a gear for Settings; messages as bubbles; Send or Stop; Copy, Regenerate and Continue on the last reply
+2. Setup: a four-step swipeable onboarding (how it should behave, model, creativity, Open Colab), shown first time and from Settings
+3. Settings (gear): connection, prompts, model settings, look, your data, advanced
+4. Session: not connected, connected, ended
+5. Drafts (list and empty state)
+6. Write (streaming, Stop, Regenerate, Edit, Copy, prompt sheet, settings sheet)
+7. Prompts (list, expand to edit, new)
+8. Settings (model settings and presets, look, your data)
+9. Get the notebook (Drive or Hugging Face link, context size)
 
 ## States every screen must handle
 

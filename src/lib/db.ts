@@ -13,14 +13,13 @@ export interface Draft {
   createdAt: number;
   updatedAt: number;
 }
-export type PromptMode = 'continue' | 'instruct';
 export interface Prompt {
   id: string;
   name: string;
   body: string;
   builtIn: boolean;
-  /** continue: the model carries on from the manuscript. instruct: the model rewrites the text you give it. */
-  mode?: PromptMode;
+  /** Version of a built-in prompt. A newer built-in replaces an older copy on first run. */
+  v?: number;
 }
 
 class AppDb extends Dexie {
@@ -38,21 +37,28 @@ export function openDb(name?: string): AppDb {
 }
 export type { AppDb };
 
-/** Starting prompts. The wording is a placeholder the owner tunes later. */
+/** Starting prompts. These are the instructions the model follows in every chat. */
 export const BUILT_IN_PROMPTS: Prompt[] = [
   {
     id: 'storyteller',
     name: 'Storyteller',
     builtIn: true,
-    mode: 'continue',
-    body: 'You are a novelist writing in close third person. Keep scenes concrete and sensory. Vary sentence length. Do not summarise or moralise. Continue from the last line without repeating it.',
+    v: 2,
+    body: 'You are a gifted fiction writer working with the user. When the user gives you an idea, a scene or a few lines, write the story itself: vivid, concrete, sensory prose with natural dialogue and varied sentence length. Never summarise, never moralise and never explain what you are doing. Reply with story text only. If the user asks you to continue, carry on from exactly where the story stopped without repeating it.',
   },
   {
     id: 'humaniser',
     name: 'Humaniser',
     builtIn: true,
-    mode: 'instruct',
-    body: 'Rewrite the text so it reads like a person wrote it. Use short, varied sentences, contractions and plain everyday verbs. Cut filler transitions such as moreover and furthermore. Keep the meaning and every fact unchanged.',
+    v: 2,
+    body: 'You rewrite text so it reads like a real person wrote it. When the user sends text, reply with only the rewritten version. Use short and varied sentences, contractions and plain everyday words. Cut filler transitions such as moreover and furthermore. Keep the meaning and every fact unchanged. Do not add comments, notes or quotation marks.',
+  },
+  {
+    id: 'assistant',
+    name: 'Assistant',
+    builtIn: true,
+    v: 2,
+    body: 'You are a direct, helpful assistant. Answer clearly and keep it as short as the question allows.',
   },
 ];
 
@@ -65,10 +71,12 @@ export function sortPrompts(prompts: Prompt[]): Prompt[] {
   return [...prompts].sort((a, b) => rank(a) - rank(b));
 }
 
-/** Adds the built-in prompts on first run without overwriting edits to them. */
+/** Adds the built-in prompts on first run, and replaces an older version of a built-in with the newer one. */
 export async function ensureSeed(db: AppDb): Promise<void> {
   for (const p of BUILT_IN_PROMPTS) {
-    if (!(await db.prompts.get(p.id))) await db.prompts.add(p);
+    const stored = await db.prompts.get(p.id);
+    if (!stored) await db.prompts.add(p);
+    else if ((stored.v ?? 0) < (p.v ?? 0)) await db.prompts.put(p);
   }
 }
 
@@ -104,7 +112,7 @@ const exportSchema = z.object({
       name: z.string(),
       body: z.string(),
       builtIn: z.boolean(),
-      mode: z.enum(['continue', 'instruct']).optional(),
+      v: z.number().optional(),
     }),
   ),
 });

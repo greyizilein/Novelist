@@ -11,7 +11,7 @@ Your model is already chosen. ${note}
 2. Choose **Runtime, then Run all**. Wait for "Connected" at the top. If it stays on "Connecting" for more than two minutes, Google may have no free GPU for you right now: try again in a while.
 3. Cell 2 prints its progress. The first time it takes 2 to 5 minutes, then **Open in Offline Writer** appears at the bottom of cell 2. Tap it.
 
-Free sessions end after a long pause. Your drafts stay in the app, on your device.
+Keep this tab open while you write. On a phone, switching apps can put it to sleep and Colab may stop the session: use split-screen, or run Colab on another device.\n\nFree sessions also end after a long pause. Your chats stay in the app, on your device.
 
 When you finish, choose **Runtime, then Disconnect and delete runtime**. It stops the GPU meter and saves your free hours.`;
 

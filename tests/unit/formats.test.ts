@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildContinuePrompt, buildInstructPrompt, FORMATS } from '../../src/lib/formats';
+import { buildInstructPrompt, FORMATS } from '../../src/lib/formats';
 import { detectProfile } from '../../src/lib/profiles';
 
 const turns = [{ role: 'user' as const, text: 'Rewrite this.' }];
@@ -37,12 +37,6 @@ describe('chat formats', () => {
     ]);
     expect(p.indexOf('one')).toBeLessThan(p.indexOf('two'));
     expect(p.indexOf('two')).toBeLessThan(p.indexOf('three'));
-  });
-  it('continue prompt puts the instruction before the manuscript', () => {
-    expect(buildContinuePrompt('Write well.', 'Once.', 'a storm arrives')).toBe(
-      '[Write well.\nNext: a storm arrives]\n\nOnce.',
-    );
-    expect(buildContinuePrompt('', 'Once.')).toBe('Once.');
   });
 });
 

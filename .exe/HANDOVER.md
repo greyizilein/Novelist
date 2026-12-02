@@ -1,13 +1,14 @@
 # Handover note
 
 **Last session:** 2026-12-02
-**Where work stopped:** Phase 4 features are built and tested with the fake model server. Next: the owner merges the PR and runs one real Colab session; then Phase 5 (quality, accessibility checks, speed, security review) and fixes from the owner's real-world test.
-**Half-done work:** none. All on claude/offline-model-performance-j05olc.
-**What exists:** the app is three tabs: Start (one screen: what you write, model, creativity, Open Colab, then Start writing once connected), Drafts, Settings (prompts, model settings, theme, export, import, delete). Writing (stream, Stop, Regenerate, Continue/Rewrite, Add my text, Edit, Copy, delete, prompt sheet, settings sheet, autosave on device). Five preset notebooks, one per model. 66 unit and 60 browser tests pass.
+**Where work stopped:** The app is now a normal chat with a gear for Settings. Waiting for the owner to try it on a real session and judge the output quality.
+**What exists:** Chat (home): bubbles, streaming, Send or Stop, Copy, Regenerate, Continue (carries on a cut-off reply), chats menu, new chat, per-chat prompt switch. Setup: four swipeable steps (first time, or Settings, Change model). Settings (gear): connection, prompts (Storyteller, Humaniser, Assistant, your own), model settings and presets, theme, export/import/delete, and a viewer for the exact last request. Five preset notebooks. 66 unit and 72 browser tests pass.
+**Quality changes:** real chat templates with the full conversation (oldest dropped when too long), longer replies (500/700/900), rewritten built-in prompts. If output is still poor, ask the owner for the model, the prompt used and a screenshot of Settings, Advanced, last request: that shows exactly what the model received. Gemma 3 4B is the smallest model and will write weakest; Lumimaid or Stheno 8B are the likelier good ones for stories.
+**Session stopping:** Owner reported Colab stopped after leaving the app for about a minute. Cause unconfirmed (Google does not publish tab-sleep behaviour). App now re-checks on return, retries every 10 s after a stop and has Try again; setup and notebook say to keep the Colab tab awake. Ask the owner what the Colab tab said (Runtime disconnected? Reconnecting?) and whether the app said Session ended. If it is always the Colab tab sleeping, options are a second device for Colab, Colab's paid tiers (unverified), or a rented GPU.
 **Exact next steps:**
 
-1. Owner merges the PR, then runs the notebook in Colab; collect speed, idle time and anything that breaks.
-2. Phase 5: accessibility pass (axe), Lighthouse on a phone profile, security review, offline behaviour, session clock and idle warning (roadmap item), update docs/design/preview.html and republish.
-3. Decide with the owner what the app writes (stories or humanising) and tune the built-in prompts; then the Tune lab.
-   **Watch out for:** streaming through the real tunnel and the Drive step are still unverified; trycloudflare is unreachable from the build sandbox; Dolphin is ChatML; the Cloudflare Worker is named "novelist" and deploys from main; Playwright needs PW_CHROMIUM_PATH=/opt/pw-browsers/chromium here; Dependabot PR #4 (TypeScript 7) is unmerged on purpose.
+1. Owner tests a real session with Lumimaid or Stheno and reports speed, idle time and output quality.
+2. Tune the built-in prompts and sampler defaults from real outputs; then the Tune lab (upload samples, run automatic tests).
+3. Phase 5: accessibility pass, Lighthouse, security review, session clock and idle warning, update docs/design/preview.html.
+   **Watch out for:** streaming through the real tunnel works (owner confirmed a session runs); Colab may sit on Connecting if no free GPU; Dolphin is ChatML; Playwright needs PW_CHROMIUM_PATH=/opt/pw-browsers/chromium here; GitHub Actions sometimes does not start for a pull request, and the Cloudflare preview-branch build can fail instantly while main builds succeed.
    **Owner tasks pending:** see OWNER_TODO.md

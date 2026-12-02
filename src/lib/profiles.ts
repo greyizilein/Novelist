@@ -11,9 +11,9 @@ export interface Sampler {
 export type PresetId = 'tight' | 'balanced' | 'creative';
 
 export const PRESETS: Record<PresetId, Sampler> = {
-  tight: { temperature: 0.7, minP: 0.08, dryMultiplier: 0.5, repPen: 1.05, maxLength: 300 },
-  balanced: { temperature: 0.9, minP: 0.06, dryMultiplier: 0.8, repPen: 1.05, maxLength: 300 },
-  creative: { temperature: 1.1, minP: 0.05, dryMultiplier: 0.8, repPen: 1.03, maxLength: 400 },
+  tight: { temperature: 0.6, minP: 0.08, dryMultiplier: 0.5, repPen: 1.05, maxLength: 500 },
+  balanced: { temperature: 0.8, minP: 0.05, dryMultiplier: 0.8, repPen: 1.05, maxLength: 700 },
+  creative: { temperature: 1, minP: 0.05, dryMultiplier: 0.8, repPen: 1.03, maxLength: 900 },
 };
 
 export interface ModelProfile {
