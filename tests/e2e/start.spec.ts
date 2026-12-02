@@ -5,26 +5,66 @@ const MOCK = 'http://127.0.0.1:5099';
 const COLAB = 'https://colab.research.google.com/github/greyizilein/Novelist/blob/main/notebook/';
 
 const openColab = (page: Page) => page.getByRole('link', { name: 'Open Colab' });
+const titles = ['What are you writing?', 'Pick a model', 'How creative?', 'Start your session'];
 
-test.describe('one setup screen', () => {
-  test('everything is on one screen with defaults already chosen', async ({ page }) => {
+/** Taps Next until the given step (1 to 4) is showing. */
+async function toStep(page: Page, step: number) {
+  for (let i = 1; i < step; i++) {
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.locator(`.dots i:nth-child(${i + 1})`)).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+  }
+  await expect(page.locator(`.dots i:nth-child(${step})`)).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByRole('heading', { name: titles[step - 1]! })).toBeVisible();
+}
+
+test.describe('step by step onboarding', () => {
+  test('one step per screen, with defaults already chosen', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Set up your writing room' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Storyteller' })).toHaveAttribute(
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Storyteller/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+    await expect(page.getByRole('button', { name: 'Back' })).toBeHidden();
+
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('heading', { name: 'Pick a model' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Gemma 3 4B/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await expect(page.getByRole('button', { name: 'Balanced' })).toHaveAttribute(
+
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('button', { name: /^Balanced/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+
+    await page.getByRole('button', { name: 'Next' }).click();
     await expect(openColab(page)).toHaveAttribute('href', `${COLAB}Offline_Writer_Gemma.ipynb`);
     await expect(openColab(page)).toHaveAttribute('target', '_blank');
+    await expect(page.getByRole('button', { name: 'Next' })).toHaveCount(0);
     await expect(page.getByText('No session')).toBeVisible();
+  });
+
+  test('Back goes to the step before', async ({ page }) => {
+    await page.goto('/');
+    await toStep(page, 3);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.locator('.dots i:nth-child(2)')).toHaveAttribute('aria-current', 'step');
+    await expect(page.getByRole('button', { name: /^Gemma 3 4B/ })).toBeVisible();
+  });
+
+  test('swiping moves between steps', async ({ page }) => {
+    await page.goto('/');
+    await page
+      .locator('.pager')
+      .evaluate((el) => el.scrollTo({ left: el.clientWidth, behavior: 'instant' }));
+    await expect(page.getByText('Step 2 of 4')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
   });
 
   for (const [label, file] of [
@@ -35,37 +75,54 @@ test.describe('one setup screen', () => {
   ] as const) {
     test(`choosing ${label} points the Colab button at its own notebook`, async ({ page }) => {
       await page.goto('/');
+      await toStep(page, 2);
       await page.getByRole('button', { name: new RegExp(`^${label}`) }).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await expect(page.locator('.dots i:nth-child(3)')).toHaveAttribute('aria-current', 'step');
+      await page.getByRole('button', { name: 'Next' }).click();
+      await expect(page.locator('.dots i:nth-child(4)')).toHaveAttribute('aria-current', 'step');
       await expect(openColab(page)).toHaveAttribute('href', `${COLAB}Offline_Writer_${file}.ipynb`);
     });
   }
 
   test('choices are remembered', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: /^Stheno 8B/ }).click();
-    await page.getByRole('button', { name: 'Humaniser' }).click();
+    await page.getByRole('button', { name: /^Humaniser/ }).click();
     await expect(page.getByText('You paste text and the model rewrites it.')).toBeVisible();
-    await page.getByRole('button', { name: 'Creative' }).click();
+    await toStep(page, 2);
+    await page.getByRole('button', { name: /^Stheno 8B/ }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.locator('.dots i:nth-child(3)')).toHaveAttribute('aria-current', 'step');
+    await page.getByRole('button', { name: /^Creative/ }).click();
     await page.reload();
+    await expect(page.getByRole('button', { name: /^Humaniser/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await toStep(page, 2);
     await expect(page.getByRole('button', { name: /^Stheno 8B/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await expect(page.getByRole('button', { name: 'Humaniser' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(page.getByRole('button', { name: 'Creative' })).toHaveAttribute(
+    await toStep(page, 3).catch(() => undefined);
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('button', { name: /^Creative/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
   });
 
-  test('tapping Open Colab starts waiting for the session', async ({ page }) => {
+  test('tapping Open Colab starts waiting, and next time the setup opens on the last step', async ({
+    page,
+  }) => {
     await page.goto('/');
+    await toStep(page, 4);
     const [popup] = await Promise.all([page.waitForEvent('popup'), openColab(page).click()]);
     await popup.close();
     await expect(page.getByText('Waiting for your session…')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Start your session' })).toBeVisible();
+    await expect(openColab(page)).toBeVisible();
   });
 });
 
@@ -90,7 +147,7 @@ test.describe('connecting', () => {
     context,
   }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Set up your writing room' })).toBeVisible();
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
     const tab = await context.newPage();
     await tab.goto(`/?s=${encodeURIComponent(MOCK)}`);
     await expect(tab.getByRole('heading', { name: 'You are connected' })).toBeVisible();
@@ -101,6 +158,7 @@ test.describe('connecting', () => {
 
   test('a pasted link works too', async ({ page }) => {
     await page.goto('/');
+    await toStep(page, 4);
     await page.getByText('Paste a session link instead').click();
     await page.getByLabel('Session link').fill(`${MOCK}/api`);
     await page.getByRole('button', { name: 'Connect' }).click();
@@ -114,8 +172,18 @@ test.describe('connecting', () => {
     await expect(page.getByRole('heading', { name: 'You are connected' })).toBeVisible();
   });
 
+  test('Change my setup reopens the steps, and Back to my session returns', async ({ page }) => {
+    await page.goto(`/?s=${encodeURIComponent(MOCK)}`);
+    await page.getByRole('button', { name: 'Change my setup' }).click();
+    await expect(page.locator('.dots i:nth-child(1)')).toHaveAttribute('aria-current', 'step');
+    await toStep(page, 4);
+    await page.getByRole('button', { name: 'Back to my session' }).click();
+    await expect(page.getByRole('heading', { name: 'You are connected' })).toBeVisible();
+  });
+
   test('a link that is not a session link gets a plain explanation', async ({ page }) => {
     await page.goto('/');
+    await toStep(page, 4);
     await page.getByText('Paste a session link instead').click();
     await page.getByLabel('Session link').fill('hello there');
     await page.getByRole('button', { name: 'Connect' }).click();
@@ -124,6 +192,7 @@ test.describe('connecting', () => {
 
   test('a session that is not running gets a plain explanation', async ({ page }) => {
     await page.goto('/');
+    await toStep(page, 4);
     await page.getByText('Paste a session link instead').click();
     await page.getByLabel('Session link').fill('http://127.0.0.1:1');
     await page.getByRole('button', { name: 'Connect' }).click();
@@ -138,9 +207,7 @@ test.describe('connecting', () => {
     await page.goto(`/?s=${encodeURIComponent(mock.url)}`);
     await expect(page.getByRole('heading', { name: 'You are connected' })).toBeVisible();
     await mock.close();
-    await expect(page.getByRole('heading', { name: 'Session ended' })).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(page.getByText('Colab stopped the session.')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Your drafts are safe on this device')).toBeVisible();
     await expect(page.locator('.pill')).toContainText('Session ended');
     await expect(openColab(page)).toBeVisible();
@@ -158,10 +225,10 @@ test.describe('connecting', () => {
 
 test.describe('old addresses and layout', () => {
   test('addresses from earlier builds still land somewhere sensible', async ({ page }) => {
-    await page.goto('/#session');
-    await expect(page.getByRole('heading', { name: 'Set up your writing room' })).toBeVisible();
-    await page.goto('/#notebook');
-    await expect(page.getByRole('heading', { name: 'Set up your writing room' })).toBeVisible();
+    for (const old of ['#session', '#notebook', '#welcome']) {
+      await page.goto(`/${old}`);
+      await expect(page.getByText('Step 1 of 4')).toBeVisible();
+    }
     await page.goto('/#prompts');
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   });

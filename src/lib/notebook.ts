@@ -5,27 +5,27 @@ export const MODEL_CHOICES = [
   {
     id: 'Gemma 3 4B',
     file: 'Offline_Writer_Gemma.ipynb',
-    note: 'Smallest and quickest. Loads from your Google Drive, or downloads if it is not there. 2.5 GB.',
+    note: 'Smallest and quickest. Loads from your Drive. 2.5 GB.',
   },
   {
     id: 'Lumimaid 8B',
     file: 'Offline_Writer_Lumimaid.ipynb',
-    note: 'Downloads on Google’s side, so it uses none of your mobile data. 4.9 GB.',
+    note: 'Downloads for you. 4.9 GB.',
   },
   {
     id: 'Stheno 8B',
     file: 'Offline_Writer_Stheno.ipynb',
-    note: 'Downloads on Google’s side, so it uses none of your mobile data. 4.4 GB.',
+    note: 'Downloads for you. 4.4 GB.',
   },
   {
     id: 'Dolphin 8B',
     file: 'Offline_Writer_Dolphin.ipynb',
-    note: 'Downloads on Google’s side. Heavily compressed, so expect weaker writing. 2.9 GB.',
+    note: 'Downloads for you. Heavily compressed, so weaker writing. 2.9 GB.',
   },
   {
     id: 'Other',
     file: 'Offline_Writer_Other.ipynb',
-    note: 'Any .gguf file on Hugging Face. You paste its link into the first cell in Colab.',
+    note: 'Any .gguf file on Hugging Face. Paste its link in Colab.',
   },
 ] as const;
 

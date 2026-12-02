@@ -904,3 +904,76 @@ details.more[open] {
 details.more[open] summary {
   margin-bottom: 4px;
 }
+
+/* swipeable onboarding */
+.pager {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+}
+.pager::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+}
+.pager-bar {
+  position: fixed;
+  z-index: 22;
+  left: 0;
+  right: 0;
+  bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+.pager-bar-in {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pager-bar-in .btn {
+  min-width: 96px;
+}
+.dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  transition:
+    width 0.2s,
+    background 0.2s;
+}
+.dots i[aria-current] {
+  width: 22px;
+  background: var(--accent);
+}
+@media (min-width: 880px) {
+  .pager-bar {
+    left: 232px;
+    bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    transition: none;
+  }
+}

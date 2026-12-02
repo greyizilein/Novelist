@@ -14,8 +14,8 @@
 ## Guide: first real session (about 10 minutes, after you merge the pull request)
 
 1. Open https://novelist.grey-izilein.workers.dev on your phone. The Start screen has everything on one page.
-2. Tap what you are writing (Storyteller), tap **Gemma 3 4B** (it loads from your Drive), and leave **Balanced**.
-3. Tap **Open Colab**. Colab opens with Gemma already chosen. If it asks, choose **Runtime**, then **Change runtime type**, then **T4 GPU**, then **Save**.
+2. Swipe or tap **Next** through the four steps: pick what you are writing (Storyteller), pick **Gemma 3 4B** (it loads from your Drive), and leave **Balanced**.
+3. On the last step tap **Open Colab**. Colab opens with Gemma already chosen. If it asks, choose **Runtime**, then **Change runtime type**, then **T4 GPU**, then **Save**.
 4. Tap **Runtime**, then **Run all**. Allow Google Drive if asked.
 5. After about a minute tap **Open in Offline Writer** at the bottom. The app connects by itself and shows **Start writing**.
 6. Tap **Start writing**, type a first line, tap **Add my text**, then **Continue**.

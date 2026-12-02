@@ -1,119 +1,198 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../components/Icon';
-import { PresetChips } from '../components/SamplerControls';
+import { PresetCards } from '../components/SamplerControls';
 import { db } from '../lib/appdb';
-import { createDraft, displayTitle } from '../lib/drafts';
 import { sortPrompts } from '../lib/db';
+import { createDraft, displayTitle } from '../lib/drafts';
 import { FORMATS, type FormatId } from '../lib/formats';
 import { promptMode } from '../lib/generate';
 import { MODEL_CHOICES, colabUrl, samplerKey } from '../lib/notebook';
+import { safeStorage } from '../lib/storage';
 import { useLive } from '../state/useLive';
 import { useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { writeHref } from '../state/route';
 import { msg } from '../messages';
 
+const ONBOARDED = 'ow.onboarded';
+const STEPS = 4;
+
 export function Start() {
   const s = useSession();
-  const heading =
-    s.status === 'on'
-      ? msg.start.headingReady
-      : s.status === 'ended'
-        ? msg.start.headingEnded
-        : msg.start.headingNew;
-  const lead =
-    s.status === 'on'
-      ? msg.start.leadReady
-      : s.status === 'ended'
-        ? msg.start.leadEnded
-        : msg.start.leadNew;
-
-  return (
-    <section className="view gut">
-      <div className="head">
-        <span className="eyebrow">{msg.start.eyebrow}</span>
-        <h1>{heading}</h1>
-        <p className="muted">{lead}</p>
-      </div>
-
-      {s.status === 'on' && <Ready />}
-
-      {s.status === 'on' && <h2 style={{ fontSize: '1.1rem' }}>{msg.start.yourSetup}</h2>}
-      <Setup />
-
-      {s.status !== 'on' && <Launch />}
-    </section>
-  );
+  const [changing, setChanging] = useState(false);
+  if (s.status === 'on' && !changing) return <Ready onChange={() => setChanging(true)} />;
+  return <Onboarding onCancel={s.status === 'on' ? () => setChanging(false) : undefined} />;
 }
 
-/** Steps 1 to 3: what, which model, how creative. Each is a row of taps with a sensible default. */
-function Setup() {
+/** The swipeable setup: one step per screen, dots and Next at the bottom. */
+function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const s = useSession();
   const { modelChoice, setModelChoice, activePromptId, setActivePrompt } = useSettings();
   const prompts = useLive(() => db.prompts.toArray(), [], []);
-  const active = prompts.find((p) => p.id === activePromptId);
-  const hint = active ? msg.start.promptHint[promptMode(active)] : '';
   const key = s.profile?.name ?? samplerKey(modelChoice);
 
+  // Someone who has been through it once lands on the last step: just tap Open Colab.
+  const [index, setIndex] = useState(() =>
+    !onCancel && safeStorage.get(ONBOARDED) ? STEPS - 1 : 0,
+  );
+  const track = useRef<HTMLDivElement>(null);
+  const moving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const go = useCallback((i: number) => {
+    const el = track.current;
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // While the slide is gliding, ignore the scroll position so the dots do not flicker back.
+    clearTimeout(moving.current);
+    moving.current = setTimeout(() => (moving.current = undefined), 700);
+    el.scrollTo({ left: i * el.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    setIndex(i);
+  }, []);
+
+  // Open on the right slide without animating.
+  useEffect(() => {
+    const el = track.current;
+    if (el) el.scrollTo({ left: index * el.clientWidth, behavior: 'auto' });
+    // only on first show
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onScroll = () => {
+    const el = track.current;
+    if (!el || el.clientWidth === 0 || moving.current) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== index) setIndex(i);
+  };
+
+  const active = prompts.find((p) => p.id === activePromptId);
+
   return (
-    <div className="stack" style={{ gap: 24 }}>
-      <div className="stack">
-        <h2 className="step-h">
-          <span className="n">1</span>
-          {msg.start.stepWriting}
-        </h2>
-        <div className="chips" role="group" aria-label={msg.start.stepWriting}>
-          {sortPrompts(prompts).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className="chip"
-              aria-pressed={activePromptId === p.id}
-              onClick={() => setActivePrompt(p.id)}
+    <>
+      <section className="view gut" style={{ paddingBottom: 150 }}>
+        {s.status === 'ended' && (
+          <div className="note" role="status">
+            <Icon name="clock" size={18} />
+            <p>
+              <b>{msg.start.headingEnded}.</b> {msg.start.leadEnded}
+            </p>
+          </div>
+        )}
+        <div className="pager" ref={track} onScroll={onScroll}>
+          <Slide n={1} index={index} title={msg.start.stepWriting} lead={msg.start.slide1Lead}>
+            <div
+              className="stack"
+              role="group"
+              aria-label={msg.start.stepWriting}
+              style={{ gap: 8 }}
             >
-              {p.name}
-            </button>
-          ))}
-        </div>
-        {hint && <p className="hint">{hint}</p>}
-      </div>
+              {sortPrompts(prompts).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="opt"
+                  aria-pressed={activePromptId === p.id}
+                  onClick={() => setActivePrompt(p.id)}
+                >
+                  <b>{p.name}</b>
+                  <span>{msg.start.promptHint[promptMode(p)]}</span>
+                </button>
+              ))}
+            </div>
+          </Slide>
 
-      <div className="stack">
-        <h2 className="step-h">
-          <span className="n">2</span>
-          {msg.start.stepModel}
-        </h2>
-        <div className="stack" role="group" aria-label={msg.start.stepModel} style={{ gap: 8 }}>
-          {MODEL_CHOICES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className="opt"
-              aria-pressed={modelChoice === m.id}
-              onClick={() => setModelChoice(m.id)}
-            >
-              <b>{m.id}</b>
-              <span>{m.note}</span>
+          <Slide n={2} index={index} title={msg.start.stepModel} lead={msg.start.slide2Lead}>
+            <div className="stack" role="group" aria-label={msg.start.stepModel} style={{ gap: 8 }}>
+              {MODEL_CHOICES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="opt"
+                  aria-pressed={modelChoice === m.id}
+                  onClick={() => setModelChoice(m.id)}
+                >
+                  <b>{m.id}</b>
+                  <span>{m.note}</span>
+                </button>
+              ))}
+            </div>
+          </Slide>
+
+          <Slide n={3} index={index} title={msg.start.stepCreative} lead={msg.start.slide3Lead}>
+            <PresetCards model={key} />
+          </Slide>
+
+          <Slide n={4} index={index} title={msg.start.stepStart} lead={msg.start.slide4Lead}>
+            <Launch promptName={active?.name} />
+          </Slide>
+        </div>
+      </section>
+
+      <div className="pager-bar gut">
+        <div className="pager-bar-in">
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => go(index - 1)}
+            style={{ visibility: index === 0 ? 'hidden' : 'visible' }}
+          >
+            {msg.start.back}
+          </button>
+          <div className="dots" aria-hidden="true">
+            {Array.from({ length: STEPS }, (_, i) => (
+              <i key={i} aria-current={i === index ? 'step' : undefined} />
+            ))}
+          </div>
+          {index < STEPS - 1 ? (
+            <button className="btn primary" type="button" onClick={() => go(index + 1)}>
+              {msg.start.next}
             </button>
-          ))}
+          ) : onCancel ? (
+            <button className="btn ghost" type="button" onClick={onCancel}>
+              {msg.start.backToSession}
+            </button>
+          ) : (
+            <span style={{ minWidth: 72 }} />
+          )}
         </div>
       </div>
+    </>
+  );
+}
 
-      <div className="stack">
-        <h2 className="step-h">
-          <span className="n">3</span>
-          {msg.start.stepCreative}
-        </h2>
-        <PresetChips model={key} />
-        <p className="hint">{msg.start.creativeHint}</p>
+function Slide({
+  n,
+  index,
+  title,
+  lead,
+  children,
+}: {
+  n: number;
+  index: number;
+  title: string;
+  lead: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className="slide"
+      role="group"
+      aria-roledescription="step"
+      aria-label={msg.start.stepOf(n, STEPS)}
+      inert={index !== n - 1}
+    >
+      <div className="head">
+        <span className="eyebrow">{msg.start.stepOf(n, STEPS)}</span>
+        <h1>{title}</h1>
+        <p className="muted">{lead}</p>
       </div>
+      {children}
     </div>
   );
 }
 
-/** Step 4: one big button that opens Colab with the model already chosen, then waits for the link. */
-function Launch() {
+/** Last step: one big button that opens Colab with the model already chosen, then waits for the link. */
+function Launch({ promptName }: { promptName?: string }) {
   const s = useSession();
   const { modelChoice } = useSettings();
   const [opened, setOpened] = useState(false);
@@ -126,16 +205,16 @@ function Launch() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <h2 className="step-h">
-        <span className="n">4</span>
-        {msg.start.stepStart}
-      </h2>
+      <p className="small mono faint">{[promptName, modelChoice].filter(Boolean).join(' · ')}</p>
       <a
         className="btn primary big"
         href={colabUrl(modelChoice)}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => setOpened(true)}
+        onClick={() => {
+          setOpened(true);
+          safeStorage.set(ONBOARDED, '1');
+        }}
       >
         {msg.start.openColab}
       </a>
@@ -191,8 +270,8 @@ function Launch() {
   );
 }
 
-/** Shown once connected: the big Start writing button and what is running. */
-function Ready() {
+/** Once connected: what is running and one big Start writing button. No setup to scroll through. */
+function Ready({ onChange }: { onChange: () => void }) {
   const s = useSession();
   const { activePromptId } = useSettings();
   const last = useLive(() => db.drafts.orderBy('updatedAt').reverse().first(), [], undefined);
@@ -205,7 +284,12 @@ function Ready() {
   };
 
   return (
-    <div className="stack" style={{ gap: 16 }}>
+    <section className="view gut">
+      <div className="head">
+        <span className="eyebrow">{msg.start.eyebrow}</span>
+        <h1>{msg.start.headingReady}</h1>
+        <p className="muted">{msg.start.leadReady}</p>
+      </div>
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <h2 style={{ fontSize: '1.2rem' }}>{s.profile.name}</h2>
@@ -253,6 +337,9 @@ function Ready() {
         </a>
       )}
       <div className="row">
+        <button className="btn ghost" type="button" onClick={onChange}>
+          {msg.start.changeSetup}
+        </button>
         <button className="btn ghost" type="button" onClick={s.disconnect}>
           {msg.start.disconnect}
         </button>
@@ -261,6 +348,6 @@ function Ready() {
         <Icon name="clock" size={18} />
         <p>{msg.start.saveHours}</p>
       </div>
-    </div>
+    </section>
   );
 }
