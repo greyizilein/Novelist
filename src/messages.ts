@@ -44,9 +44,11 @@ export const msg = {
     pastePlaceholder: 'https://random-words.trycloudflare.com',
     connect: 'Connect',
     freeNote:
-      'Free Colab sessions can end after about 90 minutes without activity. Your drafts stay on this device.',
+      'Free Colab sessions can end after 30 to 90 minutes without activity. Your drafts stay on this device.',
     liveNote:
-      'This session may end after about 90 minutes without activity. You will see a clear message, and your drafts stay on this device.',
+      'This session may end after 30 to 90 minutes without activity. You will see a clear message, and your drafts stay on this device.',
+    saveHours:
+      'When you finish, stop the session in Colab too: choose Runtime, then Disconnect and delete runtime. It saves your free GPU hours.',
     connected: 'Connected',
     startWriting: 'Start writing',
     disconnect: 'Disconnect',

@@ -150,6 +150,10 @@ function Connected() {
         <Icon name="clock" size={18} />
         <p>{msg.session.liveNote}</p>
       </div>
+      <div className="note">
+        <Icon name="clock" size={18} />
+        <p>{msg.session.saveHours}</p>
+      </div>
     </div>
   );
 }

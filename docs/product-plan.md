@@ -55,6 +55,8 @@ Offline Writer is a writing app for your phone and laptop that connects to your 
 - **Tune lab:** upload JSON or text samples, run automatic tests against the connected model, and keep the best prompt and settings. Held until you decide what the app writes (stories, humanising or both).
 - **Model library:** a list of models with a "download from Hugging Face into Colab" option as a backup for models not on your Drive.
 - **Sign-in and cloud sync** of chats and prompts across devices.
+- **Session clock and warnings:** a "connected for" timer, a heads-up when a free session is likely to end, and a reminder to stop the Colab runtime so the free GPU hours are not wasted. (From your Gemini notes on free-tier limits.)
+- **Backup GPU (Kaggle):** a second notebook for Kaggle, in case Colab pauses your free GPU. Gemini says Kaggle gives about 30 GPU hours a week. My search found the same figure in several places but not in Kaggle's own documents, and sources disagree on session length (9 or 12 hours). I could not confirm that notebooks there allow the tunnel link or what verification they need. This needs a proper check before we build it.
 
 **Later:**
 
@@ -71,7 +73,7 @@ It does not. This is a personal tool, so there is no pricing, no payments and no
 - **A web app first, no server of our own.** The app is a set of files that live on free hosting and run entirely in your phone's browser. Your chats are stored on the device. There is no database to look after, no passwords and no secret keys. This is what removes the "backend stress".
 - **It talks directly to your Colab session** through the link the notebook creates (KoboldCpp's own interface for streaming text).
 - **Android:** you install it from the browser to your home screen. A Play Store wrapper is possible later.
-- **Tools (my choices, recorded in .exe/DECISIONS.md):** React and TypeScript, Tailwind for styling, a service worker so it opens offline, and browser storage for chats. Free hosting on Vercel or Netlify.
+- **Tools (my choices, recorded in .exe/DECISIONS.md):** React and TypeScript, Tailwind for styling, a service worker so it opens offline, and browser storage for chats. Free hosting on Cloudflare.
 
 **Timeline (realistic, in sessions of work):**
 
@@ -88,15 +90,15 @@ It does not. This is a personal tool, so there is no pricing, no payments and no
 
 Exchange rate used: about 1,500 naira per US dollar (an estimate; check today's rate).
 
-| Service                      | What it does                     | Free limit                                    | At launch                                                    | At 10,000 users                |
-| ---------------------------- | -------------------------------- | --------------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
-| Vercel or Netlify hosting    | Serves the app files             | Free plan is for personal, non-commercial use | 0                                                            | Not applicable (personal tool) |
-| GitHub                       | Holds the code                   | Free                                          | 0                                                            | Not applicable                 |
-| Google Colab (free T4 GPU)   | Runs the models                  | Free, limited hours, can disconnect           | 0                                                            | Not applicable                 |
-| Google Drive                 | Stores 1 or 2 models             | 15 GB shared with Gmail and Photos            | 0                                                            | Not applicable                 |
-| Domain name (optional)       | A short web address              | None                                          | about 12 USD a year (18,000 naira)                           | Not applicable                 |
-| Colab Pro (optional)         | More GPU time, fewer disconnects | None                                          | about 10 USD a month (15,000 naira), check the current price | Not applicable                 |
-| Your AI builder subscription | Builds and maintains the app     | Depends on your plan                          | Your existing plan                                           | Not applicable                 |
+| Service                          | What it does                     | Free limit                          | At launch                                                    | At 10,000 users                |
+| -------------------------------- | -------------------------------- | ----------------------------------- | ------------------------------------------------------------ | ------------------------------ |
+| Cloudflare Workers Static Assets | Serves the app files             | Static requests free and unlimited  | 0                                                            | Not applicable (personal tool) |
+| GitHub                           | Holds the code                   | Free                                | 0                                                            | Not applicable                 |
+| Google Colab (free T4 GPU)       | Runs the models                  | Free, limited hours, can disconnect | 0                                                            | Not applicable                 |
+| Google Drive                     | Stores 1 or 2 models             | 15 GB shared with Gmail and Photos  | 0                                                            | Not applicable                 |
+| Domain name (optional)           | A short web address              | None                                | about 12 USD a year (18,000 naira)                           | Not applicable                 |
+| Colab Pro (optional)             | More GPU time, fewer disconnects | None                                | about 10 USD a month (15,000 naira), check the current price | Not applicable                 |
+| Your AI builder subscription     | Builds and maintains the app     | Depends on your plan                | Your existing plan                                           | Not applicable                 |
 
 Running cost for the first version: 0 naira.
 
@@ -138,7 +140,7 @@ Running cost for the first version: 0 naira.
 
 **Needed before launch**
 
-- [ ] A Vercel account (or Netlify), signed in with GitHub. Free. I may be able to use the connector instead. About 5 minutes.
+- [ ] A free Cloudflare account. About 10 minutes. The click-by-click guide is in .exe/OWNER_TODO.md.
 - [ ] A domain name (optional). About 12 US dollars a year.
 
 **Needed for the Play Store (only if you choose it)**

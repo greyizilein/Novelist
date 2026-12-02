@@ -39,6 +39,10 @@ Offline Writer is a website that runs entirely in your browser. There is no serv
 - Streaming through the public tunnel, and on the T4 GPU build. (The build sandbox cannot reach trycloudflare.com. The first run in Colab confirms it.)
 - The Google Drive path in the notebook (Colab only).
 
+## Hosting
+
+Cloudflare Workers Static Assets: `wrangler.jsonc` serves `dist/` and `public/_headers` sets the security headers and a Content Security Policy (own files, Google Fonts, and https or this-device connections for the session link). Deploys come from Cloudflare Workers Builds on every push to main (build `npm run build`, deploy `npx wrangler deploy`). Tested locally with `npm run host`.
+
 ## Data and privacy
 
 Drafts and prompts are stored in the browser on the device. Text is sent only to the session link the user gives the app. There are no analytics, no accounts and no third-party scripts other than Google Fonts. The session link is stored in the browser so the app can reconnect.
@@ -48,4 +52,4 @@ Drafts and prompts are stored in the browser on the device. Text is sent only to
 - The session link is the only credential: anyone who has it can use that session. It is not shown in the address bar after connecting.
 - Plain http links are accepted only for this device.
 - Imports are validated with a schema before anything is written.
-- Build-time dependencies carry 4 moderate advisories (glob and minimatch inside the service worker build tool). They are not shipped to users and need attacker-chosen patterns at build time, so they are accepted for now and tracked in `.exe/PROJECT.md`.
+- Build-time dependencies carry 4 moderate advisories (glob and minimatch inside the service worker build tool) and the deploy tool brings a high one in `ws` (local dev server only). They are not shipped to users and need attacker-chosen patterns at build time, so they are accepted for now and tracked in `.exe/PROJECT.md`.

@@ -1,7 +1,7 @@
 # Offline Writer: project tracker (repo: Novelist)
 
 **Current phase:** 3. Foundation (finishing), then 4. Build
-**Status in one line:** Project, connection layer, tests, CI and notebook done. Waiting for the owner to put the app online on Vercel and run one Colab test.
+**Status in one line:** Project, connection layer, tests, CI and notebook done. Waiting for the owner to put the app online on Cloudflare and run one Colab test.
 **Next checkpoint:** Web app approval (after Phase 4 and 5)
 
 ## Links
@@ -61,17 +61,18 @@
 
 ## Running costs
 
-| Service              | What it does    | Free limit    | Cost at launch       | At 1,000 users | At 10,000 users |
-| -------------------- | --------------- | ------------- | -------------------- | -------------- | --------------- |
-| Static hosting       | Serves the app  | Personal use  | 0                    | n/a            | n/a             |
-| Colab free T4        | Runs the models | Limited hours | 0                    | n/a            | n/a             |
-| Domain (optional)    | Web address     | none          | about 12 USD a year  | n/a            | n/a             |
-| Colab Pro (optional) | More GPU time   | none          | about 10 USD a month | n/a            | n/a             |
+| Service                          | What it does    | Free limit                         | Cost at launch       | At 1,000 users | At 10,000 users |
+| -------------------------------- | --------------- | ---------------------------------- | -------------------- | -------------- | --------------- |
+| Cloudflare Workers Static Assets | Serves the app  | Static requests free and unlimited | 0                    | 0              | 0               |
+| Colab free T4                    | Runs the models | Limited hours                      | 0                    | n/a            | n/a             |
+| Domain (optional)                | Web address     | none                               | about 12 USD a year  | n/a            | n/a             |
+| Colab Pro (optional)             | More GPU time   | none                               | about 10 USD a month | n/a            | n/a             |
 
 ## Known issues
 
 - Colab free-tier rules may end tunnelled sessions (see plan, section 9).
 - Streaming through the public tunnel and on the T4 GPU is not yet confirmed (build sandbox cannot reach trycloudflare.com). Local KoboldCpp 1.125.1: CORS, streaming, model name, speed and tunnel line confirmed.
 - 4 moderate npm advisories in the service worker build tool (glob, minimatch). Build-time only, accepted.
-- Vercel connector cannot create projects (403); owner does the import.
+- Hosting is set up for Cloudflare but the owner must create the Workers Builds connection (my tools cannot deploy).
+- wrangler (dev tool) carries a high advisory in ws; local dev server only, accepted.
 - App name "Offline Writer" is similar to existing store apps; domain availability unconfirmed.

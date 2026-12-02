@@ -14,7 +14,7 @@ Read this file and everything in .exe/ before doing any work. (CLAUDE.md in this
 - React, TypeScript (strict), Vite, Tailwind CSS, accessible headless components
 - No server and no database: chats live in the browser (IndexedDB)
 - PWA with a service worker (installable, offline shell)
-- Hosting: Vercel or Netlify static hosting
+- Hosting: Cloudflare Workers Static Assets (wrangler.jsonc, public/_headers)
 - Backend target: KoboldCpp over its public Cloudflare tunnel link (native streaming API; OpenAI-compatible API as fallback)
 - Android route: install the PWA from the browser; Trusted Web Activity later if wanted (see .exe/DECISIONS.md)
 

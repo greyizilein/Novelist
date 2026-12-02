@@ -10,7 +10,9 @@ const intro = `# Offline Writer: start a session
 3. Choose **Runtime, then Run all**. Gemma loads from your Google Drive, so allow Drive if asked. The other models download on Google's side and use none of your mobile data.
 4. After about a minute, tap **Open in Offline Writer** at the bottom of cell 2.
 
-Free sessions end after a long pause. Your drafts stay in the app, on your device.`;
+Free sessions end after a long pause. Your drafts stay in the app, on your device.
+
+When you finish, choose **Runtime, then Disconnect and delete runtime**. It stops the GPU meter and saves your free hours.`;
 
 export const cell1 = `#@title 1. Choose your model
 MODEL = "Lumimaid 8B" #@param ["Gemma 3 4B", "Lumimaid 8B", "Stheno 8B", "Dolphin 8B", "Other (paste a Hugging Face link below)"]
@@ -52,7 +54,7 @@ def fail(text):
 
 def check_gpu():
     if NEEDS_GPU and (shutil.which("nvidia-smi") is None or subprocess.run(["nvidia-smi", "-L"], capture_output=True).returncode != 0):
-        fail("No GPU found. Choose Runtime, then Change runtime type, then T4 GPU, save, and run again.")
+        fail("No GPU found. Choose Runtime, then Change runtime type, then T4 GPU, save, and run again. If Colab says you have hit a usage limit, Google has paused your free GPU for a while (often 12 to 24 hours). Try again later.")
 
 def from_drive(file):
     try:
@@ -109,7 +111,7 @@ def show_link(session_url):
     print("\\nSession link:", session_url)
     try:
         from IPython.display import HTML, display
-        display(HTML(f'<p style="font-size:20px;margin:16px 0"><a href="{link}" target="_blank">Open in Offline Writer</a></p>'))
+        display(HTML(f'<p style="font-size:20px;margin:16px 0"><a href="{link}" target="_blank">Open in Offline Writer</a></p><p>When you finish: Runtime, then Disconnect and delete runtime.</p>'))
     except ImportError:
         print("Open in Offline Writer:", link)
 
