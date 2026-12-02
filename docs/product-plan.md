@@ -3,6 +3,7 @@
 Status: approved with the owner's answers on 2026-12-02 (see below).
 
 ## Owner's answers (recorded 2 December 2026)
+
 1. **Who is it for:** the owner and a few friends, free. (Changes from "just me": see "What this changes".)
 2. **Name:** Offline Writer.
 3. **Saving work:** on the device only, with export.
@@ -10,7 +11,6 @@ Status: approved with the owner's answers on 2026-12-02 (see below).
 5. **Look:** dark, calm, writer-first (light mode also provided).
 
 **What answer 1B changes.** Friends will not have your models in your Drive, and each person needs their own Google account and Colab session. So the notebook page offers two model sources: your Drive, or a link to a .gguf file on Hugging Face that Colab downloads (this is the "model backup" you asked for, in its simplest form). There are still no accounts, no payments and no shared data, so nothing about hosting cost or legal exposure grows. A first-run guide has to make sense to someone who has never seen Colab. Each friend's drafts stay on their own device.
-
 
 ## 1. The idea in one line
 
@@ -28,18 +28,19 @@ Offline Writer is a writing app for your phone and laptop that connects to your 
 
 ## 3. What others do, and the gap
 
-| Tool | Good at | Weak for you |
-|------|---------|--------------|
-| KoboldAI Lite (built into KoboldCpp) | Story mode, memory, world info, no extra install | Plain look, awkward on a phone, you still copy the link and pick the format by hand |
-| SillyTavern | Huge feature set, many backends, runs on Android | Heavy, needs its own server to install and maintain, built for roleplay chat, a lot of setup |
-| Agnaistic and similar | Strong memory and characters | Mainly cloud chat; little info on phone fit; not built around your Colab flow |
-| Colab notebook + browser tab (what you have now) | Free and fast | Manual every time |
+| Tool                                             | Good at                                          | Weak for you                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| KoboldAI Lite (built into KoboldCpp)             | Story mode, memory, world info, no extra install | Plain look, awkward on a phone, you still copy the link and pick the format by hand          |
+| SillyTavern                                      | Huge feature set, many backends, runs on Android | Heavy, needs its own server to install and maintain, built for roleplay chat, a lot of setup |
+| Agnaistic and similar                            | Strong memory and characters                     | Mainly cloud chat; little info on phone fit; not built around your Colab flow                |
+| Colab notebook + browser tab (what you have now) | Free and fast                                    | Manual every time                                                                            |
 
 **The gap:** nobody offers a clean, phone-first writing app where the Colab session is one tap, the model's chat format is set automatically, and your prompts and settings are already there.
 
 ## 4. What the first version includes, and what comes later
 
 **First version (the smallest set that delivers the job):**
+
 1. **One-tap connect.** The Colab notebook ends by showing an "Open in Offline Writer" link. Tap it and the app connects. No copying of links. A clear "not connected" screen shows the three steps to start a session.
 2. **Model auto-detect.** The app asks the server which model is loaded and applies that model's chat format and best settings automatically (Llama 3, Gemma, ChatML).
 3. **Writing screen.** Streaming text as it is written, Stop, Regenerate, Continue, and edit any part of the text.
@@ -50,11 +51,13 @@ Offline Writer is a writing app for your phone and laptop that connects to your 
 8. **Installable web app.** Add to home screen, opens like an app, loads fast on a cheap phone and a weak network.
 
 **Next (1 to 3 months after):**
+
 - **Tune lab:** upload JSON or text samples, run automatic tests against the connected model, and keep the best prompt and settings. Held until you decide what the app writes (stories, humanising or both).
 - **Model library:** a list of models with a "download from Hugging Face into Colab" option as a backup for models not on your Drive.
 - **Sign-in and cloud sync** of chats and prompts across devices.
 
 **Later:**
+
 - Play Store version (see risks).
 - Memory and world-info tools for long novels.
 - Support for other servers (any OpenAI-compatible endpoint) with a picker.
@@ -72,28 +75,28 @@ It does not. This is a personal tool, so there is no pricing, no payments and no
 
 **Timeline (realistic, in sessions of work):**
 
-| Phase | What | Effort |
-|-------|------|--------|
-| 2 | Brand and design with a clickable preview | 1 session |
-| 3 | Foundation (project, hosting preview, test notebook) | 1 session |
-| 4 | Build the features above | 2 to 3 sessions |
-| 5 | Quality, speed, security, accessibility checks | 1 session |
-| 6 | Go live on a web link | 1 session |
-| 7 to 8 | Android and Play Store (only if you want it) | 2 or more sessions, plus a 14-day tester wait |
+| Phase  | What                                                 | Effort                                        |
+| ------ | ---------------------------------------------------- | --------------------------------------------- |
+| 2      | Brand and design with a clickable preview            | 1 session                                     |
+| 3      | Foundation (project, hosting preview, test notebook) | 1 session                                     |
+| 4      | Build the features above                             | 2 to 3 sessions                               |
+| 5      | Quality, speed, security, accessibility checks       | 1 session                                     |
+| 6      | Go live on a web link                                | 1 session                                     |
+| 7 to 8 | Android and Play Store (only if you want it)         | 2 or more sessions, plus a 14-day tester wait |
 
 ## 7. Running costs
 
 Exchange rate used: about 1,500 naira per US dollar (an estimate; check today's rate).
 
-| Service | What it does | Free limit | At launch | At 10,000 users |
-|---------|--------------|-----------|-----------|-----------------|
-| Vercel or Netlify hosting | Serves the app files | Free plan is for personal, non-commercial use | 0 | Not applicable (personal tool) |
-| GitHub | Holds the code | Free | 0 | Not applicable |
-| Google Colab (free T4 GPU) | Runs the models | Free, limited hours, can disconnect | 0 | Not applicable |
-| Google Drive | Stores 1 or 2 models | 15 GB shared with Gmail and Photos | 0 | Not applicable |
-| Domain name (optional) | A short web address | None | about 12 USD a year (18,000 naira) | Not applicable |
-| Colab Pro (optional) | More GPU time, fewer disconnects | None | about 10 USD a month (15,000 naira), check the current price | Not applicable |
-| Your AI builder subscription | Builds and maintains the app | Depends on your plan | Your existing plan | Not applicable |
+| Service                      | What it does                     | Free limit                                    | At launch                                                    | At 10,000 users                |
+| ---------------------------- | -------------------------------- | --------------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
+| Vercel or Netlify hosting    | Serves the app files             | Free plan is for personal, non-commercial use | 0                                                            | Not applicable (personal tool) |
+| GitHub                       | Holds the code                   | Free                                          | 0                                                            | Not applicable                 |
+| Google Colab (free T4 GPU)   | Runs the models                  | Free, limited hours, can disconnect           | 0                                                            | Not applicable                 |
+| Google Drive                 | Stores 1 or 2 models             | 15 GB shared with Gmail and Photos            | 0                                                            | Not applicable                 |
+| Domain name (optional)       | A short web address              | None                                          | about 12 USD a year (18,000 naira)                           | Not applicable                 |
+| Colab Pro (optional)         | More GPU time, fewer disconnects | None                                          | about 10 USD a month (15,000 naira), check the current price | Not applicable                 |
+| Your AI builder subscription | Builds and maintains the app     | Depends on your plan                          | Your existing plan                                           | Not applicable                 |
 
 Running cost for the first version: 0 naira.
 
@@ -128,18 +131,22 @@ Running cost for the first version: 0 naira.
 ## 11. "Before we begin": what only you can do
 
 **Needed now**
+
 - [ ] Answers to the five questions above. Free, 3 minutes.
 - [ ] Upload one or two models to a "Models" folder in Google Drive. Free, about 30 to 60 minutes depending on your connection. You are already doing this.
 - [ ] Run the tested notebook once in Colab and tell me whether you get fast text (I will give you the click-by-click steps in Phase 3). Free, about 10 minutes.
 
 **Needed before launch**
+
 - [ ] A Vercel account (or Netlify), signed in with GitHub. Free. I may be able to use the connector instead. About 5 minutes.
 - [ ] A domain name (optional). About 12 US dollars a year.
 
 **Needed for the Play Store (only if you choose it)**
+
 - [ ] Play Console account (one-off fee, ID check), 12 testers for 14 days, and safe storage of the signing key. I will write the full guide if you go this way.
 
 **Later (optional)**
+
 - [ ] Colab Pro, a rented GPU, or Supabase for cloud sync.
 
 A dollar card is not needed for the first version because everything is free.

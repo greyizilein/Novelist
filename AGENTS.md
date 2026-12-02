@@ -3,12 +3,14 @@
 Read this file and everything in .exe/ before doing any work. (CLAUDE.md in this repo points to this file.)
 
 ## Product
+
 - What the app is: Offline Writer (repo name: Novelist), a phone-first writing app that connects to the owner's own GGUF models running on KoboldCpp in Google Colab.
 - Product plan: docs/product-plan.md
 - Design system: docs/design-system.md and docs/brand.md; clickable reference docs/design/preview.html
 - Content guide: docs/content-guide.md (British spelling, no em dashes)
 
 ## Stack
+
 - React, TypeScript (strict), Vite, Tailwind CSS, accessible headless components
 - No server and no database: chats live in the browser (IndexedDB)
 - PWA with a service worker (installable, offline shell)
@@ -17,9 +19,11 @@ Read this file and everything in .exe/ before doing any work. (CLAUDE.md in this
 - Android route: install the PWA from the browser; Trusted Web Activity later if wanted (see .exe/DECISIONS.md)
 
 ## Commands
+
 - Install, run, lint, test, build: to be filled in at Phase 3
 
 ## Rules
+
 - Never commit secrets; environment variables are listed in .env.example.
 - All user-facing text lives in one messages file; follow docs/content-guide.md. Plain, warm words, no em dashes.
 - Every screen handles loading, empty, error, success, offline and "session ended" states.
