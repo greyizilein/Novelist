@@ -4,18 +4,13 @@
 
 - [x] Answer the five plan questions (done 2026-12-02).
 - [x] Approve the design (done 2026-12-02).
-- [ ] **Put the app online with Cloudflare** (free, about 10 minutes). Guide below. I cannot do this for you: my Cloudflare connection can read your account but not create deployments.
 - [ ] Run the notebook once in Colab and tell me the speed (guide below, about 10 minutes, after the app is online).
 
-## Guide: put the app online with Cloudflare (about 10 minutes, free, no card)
+## Status: app online with Cloudflare
 
-1. Open dash.cloudflare.com/sign-up and make a free account with an email you control. Confirm the email.
-2. On GitHub open your Novelist repository, then the pull request "Novelist: Phase 1 product plan and project tracker". Tap **Ready for review**, then **Merge pull request**, then **Confirm merge**. (This puts the app on the main branch.)
-3. Back in Cloudflare open **Workers & Pages**, tap **Create application**, then choose **GitHub**. Allow Cloudflare to see your repositories if it asks.
-4. Pick **greyizilein/Novelist**.
-5. Check these settings: Project name **offline-writer** (it must match exactly), Branch **main**, Build command **npm run build**, Deploy command **npx wrangler deploy**.
-6. Tap **Save and Deploy** and wait about two minutes.
-7. When it finishes it shows an address ending in **.workers.dev**. Send me that address. Success looks like: opening it shows "Your models. Your words."
+- [x] Pull request merged on GitHub (done).
+- [x] A Worker named **novelist** exists in your Cloudflare account (done). My config now uses that exact name, because Cloudflare builds fail when the names differ.
+- [ ] **Send me the address** that ends in **.workers.dev** (Cloudflare, Workers & Pages, novelist, Settings or Domains & Routes). I can see the Worker exists but my Cloudflare connection cannot read its address or its build log. If the build shows an error, tell me what it says.
 
 ## Guide: test the notebook (about 10 minutes, after the app is online)
 

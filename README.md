@@ -37,7 +37,7 @@ If Playwright cannot find a browser, point it at one: `PW_CHROMIUM_PATH=/path/to
 
 ## Put it online (Cloudflare)
 
-`npm run deploy` builds and deploys with Wrangler. For automatic deploys, connect the repository in the Cloudflare dashboard (Workers & Pages, Create application, GitHub) with build command `npm run build` and deploy command `npx wrangler deploy`. `npm run host` serves the built app locally with the real headers.
+`npm run deploy` builds and deploys with Wrangler. For automatic deploys, connect the repository in the Cloudflare dashboard (Workers & Pages, Create application, GitHub) to a Worker named `novelist` with build command `npm run build` and deploy command `npx wrangler deploy`. `npm run host` serves the built app locally with the real headers.
 
 ## The notebook
 
