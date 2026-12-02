@@ -787,3 +787,48 @@ pre.code {
     transition: none;
   }
 }
+
+/* writing screen additions */
+.wtitle-input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--fg);
+  font: 600 1.05rem var(--serif);
+  padding: 10px 8px;
+  text-overflow: ellipsis;
+}
+.wtitle-input::placeholder {
+  color: var(--fg-3);
+}
+.ms .seg-edit {
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--fg);
+  font: inherit;
+  line-height: 1.6;
+}
+.ms .seg-edit.ai {
+  border-left: 2px solid var(--accent);
+}
+.ms .empty-ms {
+  color: var(--fg-3);
+  font-family: var(--ui);
+  font-size: 1rem;
+}
+.composer textarea.input {
+  min-height: 48px;
+  max-height: 160px;
+  resize: none;
+  line-height: 1.4;
+}
+.err {
+  color: var(--bad);
+}

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Icon } from '../components/Icon';
 import { useSession } from '../state/session';
 import { FORMATS, type FormatId } from '../lib/formats';
+import { COLAB_URL } from '../lib/notebook';
 import { msg } from '../messages';
 
 export function Session() {
@@ -50,8 +51,16 @@ function NotConnected() {
               </div>
               {i === 0 && (
                 <div className="row">
-                  <a className="btn sm" href="#notebook">
-                    {msg.session.getNotebook}
+                  <a
+                    className="btn primary sm"
+                    href={COLAB_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {msg.session.openColab}
+                  </a>
+                  <a className="btn ghost sm" href="#notebook">
+                    {msg.session.chooseModel}
                   </a>
                 </div>
               )}

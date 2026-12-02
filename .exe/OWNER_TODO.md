@@ -9,7 +9,7 @@
 ## Status: app online
 
 - [x] App is live at https://novelist.grey-izilein.workers.dev (checked 2026-12-02: welcome screen, one-tap link, service worker and security headers all work).
-- [ ] Merge pull request #5 (Ready for review, then Merge). It fixes the Worker name for future deploys and puts your address into the notebook.
+- [ ] Merge the new pull request (Ready for review, then Merge). It adds all the working screens. Cloudflare then updates the live app by itself in about two minutes.
 
 ## Guide: test the notebook (about 10 minutes, after the app is online)
 

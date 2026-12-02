@@ -31,6 +31,9 @@ interface SessionApi extends SessionState {
   connectTo(input: string): Promise<void>;
   disconnect(): void;
   setFormat(format: FormatId): void;
+  /** The writing screen calls this when a request fails because the session is gone. */
+  markEnded(): void;
+  reportSpeed(tokensPerSecond: number): void;
 }
 
 const STORAGE_KEY = 'ow.session';
@@ -90,6 +93,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setFormat = useCallback((format: FormatId) => setState((s) => ({ ...s, format })), []);
+  const markEnded = useCallback(
+    () => setState((s) => (s.status === 'on' ? { ...s, status: 'ended' } : s)),
+    [],
+  );
+  const reportSpeed = useCallback((speed: number) => setState((s) => ({ ...s, speed })), []);
 
   // On load: a link in the address (from the notebook) wins; otherwise try the last session.
   useEffect(() => {
@@ -126,8 +134,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [state.status, state.info]);
 
   const api = useMemo<SessionApi>(
-    () => ({ ...state, connectTo, disconnect, setFormat }),
-    [state, connectTo, disconnect, setFormat],
+    () => ({ ...state, connectTo, disconnect, setFormat, markEnded, reportSpeed }),
+    [state, connectTo, disconnect, setFormat, markEnded, reportSpeed],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

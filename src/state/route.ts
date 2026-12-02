@@ -11,9 +11,18 @@ export const ROUTES = [
 ] as const;
 export type Route = (typeof ROUTES)[number];
 
-function read(): Route {
-  const name = window.location.hash.replace('#', '');
-  return (ROUTES as readonly string[]).includes(name) ? (name as Route) : defaultRoute();
+export interface RouteState {
+  name: Route;
+  /** The draft id on #write/<id>. */
+  id: string | null;
+}
+
+function read(): RouteState {
+  const [name = '', id] = window.location.hash.replace('#', '').split('/');
+  if ((ROUTES as readonly string[]).includes(name)) {
+    return { name: name as Route, id: id ?? null };
+  }
+  return { name: defaultRoute(), id: null };
 }
 
 /** First visit goes to the welcome screen; after that the app opens on drafts. */
@@ -33,8 +42,10 @@ export function markSeen(): void {
   }
 }
 
-export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(read);
+export const writeHref = (id: string): string => `#write/${id}`;
+
+export function useRoute(): RouteState {
+  const [route, setRoute] = useState<RouteState>(read);
   useEffect(() => {
     const on = () => {
       setRoute(read());

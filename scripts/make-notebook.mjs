@@ -172,6 +172,8 @@ const nb = {
 
 if (process.argv[1].endsWith('make-notebook.mjs')) {
   mkdirSync('notebook', { recursive: true });
-  writeFileSync('notebook/Offline_Writer.ipynb', JSON.stringify(nb, null, 1) + '\n');
-  console.log('Wrote notebook/Offline_Writer.ipynb');
+  const json = JSON.stringify(nb, null, 1) + '\n';
+  writeFileSync('notebook/Offline_Writer.ipynb', json);
+  writeFileSync('public/Offline_Writer.ipynb', json); // the app fills in the user's choices and offers it as a download
+  console.log('Wrote notebook/Offline_Writer.ipynb and public/Offline_Writer.ipynb');
 }

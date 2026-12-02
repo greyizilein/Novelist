@@ -1,7 +1,7 @@
 # Offline Writer: project tracker (repo: Novelist)
 
-**Current phase:** 3. Foundation (finishing), then 4. Build
-**Status in one line:** Project, connection layer, tests, CI and notebook done. App is live on Cloudflare. Waiting for the owner to merge PR #5 and run one Colab test.
+**Current phase:** 4. Build (all v1 screens built; waiting for the owner to merge and test on real Colab)
+**Status in one line:** All eight v1 features are built and tested against a fake model server. Not yet tried on a real Colab session.
 **Next checkpoint:** Web app approval (after Phase 4 and 5)
 
 ## Links

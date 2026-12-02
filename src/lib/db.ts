@@ -13,11 +13,14 @@ export interface Draft {
   createdAt: number;
   updatedAt: number;
 }
+export type PromptMode = 'continue' | 'instruct';
 export interface Prompt {
   id: string;
   name: string;
   body: string;
   builtIn: boolean;
+  /** continue: the model carries on from the manuscript. instruct: the model rewrites the text you give it. */
+  mode?: PromptMode;
 }
 
 class AppDb extends Dexie {
@@ -41,12 +44,14 @@ export const BUILT_IN_PROMPTS: Prompt[] = [
     id: 'storyteller',
     name: 'Storyteller',
     builtIn: true,
+    mode: 'continue',
     body: 'You are a novelist writing in close third person. Keep scenes concrete and sensory. Vary sentence length. Do not summarise or moralise. Continue from the last line without repeating it.',
   },
   {
     id: 'humaniser',
     name: 'Humaniser',
     builtIn: true,
+    mode: 'instruct',
     body: 'Rewrite the text so it reads like a person wrote it. Use short, varied sentences, contractions and plain everyday verbs. Cut filler transitions such as moreover and furthermore. Keep the meaning and every fact unchanged.',
   },
 ];
@@ -85,7 +90,13 @@ const exportSchema = z.object({
     }),
   ),
   prompts: z.array(
-    z.object({ id: z.string(), name: z.string(), body: z.string(), builtIn: z.boolean() }),
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      body: z.string(),
+      builtIn: z.boolean(),
+      mode: z.enum(['continue', 'instruct']).optional(),
+    }),
   ),
 });
 export type ExportFile = z.infer<typeof exportSchema>;
