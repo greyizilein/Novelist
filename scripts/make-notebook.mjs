@@ -140,11 +140,31 @@ finally:
 `;
 
 export const NOTEBOOKS = [
-  { id: 'Gemma 3 4B', file: 'Offline_Writer_Gemma.ipynb', note: 'It loads from your Google Drive, so allow Drive if asked. If it is not there it downloads instead.' },
-  { id: 'Lumimaid 8B', file: 'Offline_Writer_Lumimaid.ipynb', note: 'It downloads on Google\'s side and uses none of your mobile data.' },
-  { id: 'Stheno 8B', file: 'Offline_Writer_Stheno.ipynb', note: 'It downloads on Google\'s side and uses none of your mobile data.' },
-  { id: 'Dolphin 8B', file: 'Offline_Writer_Dolphin.ipynb', note: 'It downloads on Google\'s side and uses none of your mobile data.' },
-  { id: 'Other (paste a Hugging Face link below)', file: 'Offline_Writer_Other.ipynb', note: 'Paste a link to a .gguf file on huggingface.co into cell 1 first.' },
+  {
+    id: 'Gemma 3 4B',
+    file: 'Offline_Writer_Gemma.ipynb',
+    note: 'It loads from your Google Drive, so allow Drive if asked. If it is not there it downloads instead.',
+  },
+  {
+    id: 'Lumimaid 8B',
+    file: 'Offline_Writer_Lumimaid.ipynb',
+    note: "It downloads on Google's side and uses none of your mobile data.",
+  },
+  {
+    id: 'Stheno 8B',
+    file: 'Offline_Writer_Stheno.ipynb',
+    note: "It downloads on Google's side and uses none of your mobile data.",
+  },
+  {
+    id: 'Dolphin 8B',
+    file: 'Offline_Writer_Dolphin.ipynb',
+    note: "It downloads on Google's side and uses none of your mobile data.",
+  },
+  {
+    id: 'Other (paste a Hugging Face link below)',
+    file: 'Offline_Writer_Other.ipynb',
+    note: 'Paste a link to a .gguf file on huggingface.co into cell 1 first.',
+  },
 ];
 
 const lines = (text) => text.split('\n').map((l, i, a) => (i < a.length - 1 ? l + '\n' : l));
@@ -169,7 +189,13 @@ export function makeNotebook(entry) {
         outputs: [],
         source: lines(cell1.replace('MODEL = "Lumimaid 8B"', `MODEL = "${entry.id}"`)),
       },
-      { cell_type: 'code', metadata: { cellView: 'form' }, execution_count: null, outputs: [], source: lines(cell2) },
+      {
+        cell_type: 'code',
+        metadata: { cellView: 'form' },
+        execution_count: null,
+        outputs: [],
+        source: lines(cell2),
+      },
     ],
   };
 }

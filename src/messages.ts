@@ -20,6 +20,21 @@ export const msg = {
     leadReady: 'Your model is running. Start writing, or change your setup below.',
     leadEnded:
       'Colab stopped the session. This usually happens after a long pause or when the daily free limit is reached. Your drafts are safe on this device.',
+    stepOf: (i: number, n: number) => `Step ${i} of ${n}`,
+    next: 'Next',
+    back: 'Back',
+    changeSetup: 'Change my setup',
+    backToSession: 'Back to my session',
+    slide1Lead: 'Pick one. You can add your own prompts later in Settings.',
+    slide2Lead: 'Models download on Google’s side, so it uses none of your mobile data.',
+    slide3Lead:
+      'This changes how adventurous the writing is. You can fine-tune it later in Settings.',
+    slide4Lead: 'One tap opens Colab with everything above already chosen.',
+    presetNotes: {
+      tight: 'Sticks close to the story. Fewer surprises.',
+      balanced: 'A good mix. The usual starting point.',
+      creative: 'More surprising and more varied.',
+    },
     stepWriting: 'What are you writing?',
     promptHint: {
       continue: 'The model carries on your story from where you stop.',

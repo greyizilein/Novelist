@@ -72,6 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const info = await connectToKobold(baseUrl);
       const profile = detectProfile(info.model);
       safeStorage.set(STORAGE_KEY, baseUrl);
+      safeStorage.set('ow.onboarded', '1'); // connected once: next time the setup opens on its last step
       misses.current = 0;
       setState({
         status: 'on',

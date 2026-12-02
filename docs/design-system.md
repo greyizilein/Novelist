@@ -23,7 +23,7 @@ Buttons (primary, secondary, ghost, danger; 48 px, small 44 px), icon buttons (4
 
 ## Screens (all in the preview)
 
-1. Welcome (first run only)
+1. Start: a four-step swipeable onboarding (what you write, model, creativity, Open Colab); once connected, a short Ready screen with Start writing
 2. Session: not connected, connected, ended
 3. Drafts (list and empty state)
 4. Write (streaming, Stop, Regenerate, Edit, Copy, prompt sheet, settings sheet)

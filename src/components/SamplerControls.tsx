@@ -36,6 +36,28 @@ export function PresetChips({ model }: { model: string }) {
   );
 }
 
+/** The same three presets as big tappable cards, for the onboarding. */
+export function PresetCards({ model }: { model: string }) {
+  const { samplerFor, setSampler } = useSettings();
+  const current = samplerFor(model);
+  return (
+    <div className="stack" role="group" aria-label={msg.start.stepCreative} style={{ gap: 8 }}>
+      {(['tight', 'balanced', 'creative'] as const).map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="opt"
+          aria-pressed={current.preset === id}
+          onClick={() => setSampler(model, { ...PRESETS[id], preset: id })}
+        >
+          <b>{msg.settings.presets[id]}</b>
+          <span>{msg.start.presetNotes[id]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Preset chips and sliders for one model. Changes are saved straight away. */
 export function SamplerControls({ model, idPrefix }: { model: string; idPrefix: string }) {
   const { samplerFor, setSampler } = useSettings();
