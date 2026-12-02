@@ -46,8 +46,8 @@ export const msg = {
     stepStart: 'Start your session',
     openColab: 'Open Colab',
     colabSteps: [
-      'In Colab, tap Runtime, then Run all.',
-      'Wait about a minute, then tap Open in Offline Writer at the bottom.',
+      'In Colab, tap Runtime, then Run all. Wait for Connected at the top.',
+      'The first time takes 2 to 5 minutes while the model downloads. Then tap Open in Offline Writer at the bottom.',
       'This page connects by itself.',
     ],
     waiting: 'Waiting for your session…',
@@ -55,6 +55,8 @@ export const msg = {
     pasteLabel: 'Session link',
     pastePlaceholder: 'https://random-words.trycloudflare.com',
     connect: 'Connect',
+    connectingNote:
+      'If Colab stays on Connecting for more than two minutes, Google may have no free GPU for you right now. Try again in a while.',
     freeNote:
       'Free Colab sessions can end after 30 to 90 minutes without activity. Your drafts stay on this device.',
     saveHours:

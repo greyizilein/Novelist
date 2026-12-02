@@ -5,7 +5,7 @@ export const MODEL_CHOICES = [
   {
     id: 'Gemma 3 4B',
     file: 'Offline_Writer_Gemma.ipynb',
-    note: 'Smallest and quickest. Loads from your Drive. 2.5 GB.',
+    note: 'Smallest and quickest. 2.5 GB.',
   },
   {
     id: 'Lumimaid 8B',
