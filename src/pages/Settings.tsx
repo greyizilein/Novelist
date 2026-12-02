@@ -98,9 +98,16 @@ function Connection() {
             </button>
           </>
         ) : (
-          <a className="btn primary sm" href="#setup">
-            {msg.settings.setUp}
-          </a>
+          <>
+            {s.status === 'ended' && (
+              <button className="btn primary sm" type="button" onClick={() => void s.retry()}>
+                {msg.settings.retry}
+              </button>
+            )}
+            <a className={`btn sm${s.status === 'ended' ? '' : ' primary'}`} href="#setup">
+              {msg.settings.setUp}
+            </a>
+          </>
         )}
       </div>
       {on && <p className="muted small">{msg.settings.saveHours}</p>}

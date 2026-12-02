@@ -37,6 +37,10 @@ export const msg = {
       assistant: 'Ask me anything.',
       other: 'Say something to start.',
     },
+    endedTitle: 'The session stopped',
+    endedBody:
+      'Colab may have gone to sleep, or stopped. Try again first, because the model may still be running. If it is not, set it up again.',
+    retry: 'Try again',
     offTitle: 'No model connected',
     offBody: 'Connect your model in Colab to start chatting. It takes a few taps.',
     offCta: 'Set up my model',
@@ -95,6 +99,8 @@ export const msg = {
       'If Colab stays on Connecting for more than two minutes, Google may have no free GPU for you right now. Try again in a while.',
     freeNote:
       'Free Colab sessions can end after 30 to 90 minutes without activity. Your chats stay on this device.',
+    keepOpenNote:
+      'Keep the Colab tab open while you write. On a phone, switching apps can put that tab to sleep and Colab may stop. Split-screen with Colab on one half works, or run Colab on another device.',
   },
 
   prompts: {
@@ -122,6 +128,7 @@ export const msg = {
     connectionHeading: 'Connection',
     notConnected: 'Not connected',
     setUp: 'Set up my model',
+    retry: 'Try again',
     changeModel: 'Change model or reconnect',
     disconnect: 'Disconnect',
     kvModel: 'Model',

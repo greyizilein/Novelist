@@ -249,7 +249,26 @@ function ChatView({ initial }: { initial: Draft | null }) {
       />
 
       <section className="view gut chat-view">
-        {!live && (
+        {!live && session.status === 'ended' && (
+          <div className="card" role="status">
+            <h2 style={{ fontSize: '1.1rem' }}>{msg.chat.endedTitle}</h2>
+            <p className="muted small">{msg.chat.endedBody}</p>
+            {session.error && (
+              <p className="small" style={{ color: 'var(--bad)' }}>
+                {session.error}
+              </p>
+            )}
+            <div className="row">
+              <button className="btn primary" type="button" onClick={() => void session.retry()}>
+                {msg.chat.retry}
+              </button>
+              <a className="btn" href="#setup">
+                {msg.chat.offCta}
+              </a>
+            </div>
+          </div>
+        )}
+        {!live && session.status !== 'ended' && (
           <div className="card">
             <h2 style={{ fontSize: '1.1rem' }}>{msg.chat.offTitle}</h2>
             <p className="muted small">{msg.chat.offBody}</p>

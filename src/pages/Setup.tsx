@@ -283,6 +283,10 @@ function Launch({ promptName }: { promptName?: string }) {
       </div>
       <div className="note">
         <Icon name="clock" size={18} />
+        <p>{msg.start.keepOpenNote}</p>
+      </div>
+      <div className="note">
+        <Icon name="clock" size={18} />
         <p>{msg.start.freeNote}</p>
       </div>
     </div>

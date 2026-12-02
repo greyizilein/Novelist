@@ -184,3 +184,46 @@ test.describe('layout', () => {
     await expect(page.getByRole('link', { name: 'Set up my model' })).toBeVisible();
   });
 });
+
+test.describe('a session that stops and comes back', () => {
+  test('the chat recovers by itself when the same session answers again', async ({
+    page,
+  }, testInfo) => {
+    const port = 5300 + (testInfo.project.name === 'phone' ? 0 : 1);
+    const first = await startMock({ port });
+    await page.addInitScript(() => localStorage.setItem('ow.pollMs', '300'));
+    await page.goto(`/?s=${encodeURIComponent(first.url)}`);
+    await expect(page.getByLabel('Message')).toBeEnabled();
+    await first.close();
+    await expect(page.getByText('The session stopped')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByLabel('Message')).toBeDisabled();
+    // while it is still gone, Try again says so and stays put
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('Could not reach the session')).toBeVisible();
+    const second = await startMock({ port });
+    try {
+      await expect(page.getByLabel('Message')).toBeEnabled({ timeout: 10_000 });
+      await expect(page.getByText('The session stopped')).toHaveCount(0);
+    } finally {
+      await second.close();
+    }
+  });
+
+  test('Try again in Settings brings a stopped session back', async ({ page }, testInfo) => {
+    const port = 5310 + (testInfo.project.name === 'phone' ? 0 : 1);
+    const first = await startMock({ port });
+    await page.addInitScript(() => localStorage.setItem('ow.pollMs', '300'));
+    await page.goto(`/?s=${encodeURIComponent(first.url)}#settings`);
+    await expect(page.getByRole('button', { name: 'Disconnect' })).toBeVisible();
+    await first.close();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 10_000 });
+    const second = await startMock({ port });
+    try {
+      await expect(page.getByRole('button', { name: 'Disconnect' })).toBeVisible({
+        timeout: 10_000,
+      });
+    } finally {
+      await second.close();
+    }
+  });
+});
