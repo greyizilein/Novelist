@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { db } from '../lib/appdb';
 import { deleteEverything, exportAll, importAll } from '../lib/db';
 import { downloadFile } from '../lib/notebook';
+import { PromptsSection } from '../components/PromptsSection';
 import { SamplerControls } from '../components/SamplerControls';
 import { useSession } from '../state/session';
 import { useSettings, type Theme } from '../state/settings';
@@ -44,6 +45,8 @@ export function Settings() {
         <span className="eyebrow">{msg.settings.eyebrow}</span>
         <h1>{msg.settings.heading}</h1>
       </div>
+
+      <PromptsSection />
 
       <div className="card">
         <h2 style={{ fontSize: '1.1rem' }}>{msg.settings.modelHeading}</h2>

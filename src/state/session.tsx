@@ -116,6 +116,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [connectTo]);
 
+  // The link from Colab opens in a new tab. When that tab connects, this one follows.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY && e.newValue) void connectTo(e.newValue);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [connectTo]);
+
   // While connected, check every few seconds. Two misses in a row means the session ended.
   useEffect(() => {
     if (state.status !== 'on' || !state.info) return;

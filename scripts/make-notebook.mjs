@@ -1,14 +1,15 @@
-// Builds notebook/Offline_Writer.ipynb. Run: node scripts/make-notebook.mjs
-// The notebook is generated, never hand-edited, so its JSON is always valid.
+// Builds one notebook per model in notebook/. Run: node scripts/make-notebook.mjs
+// The notebooks are generated, never hand-edited, so their JSON is always valid.
+// Each one opens in Colab with its model already chosen, so the app's "Open Colab" button is one tap.
 import { writeFileSync, mkdirSync } from 'node:fs';
 
 const APP_URL = process.env.APP_URL ?? 'https://novelist.grey-izilein.workers.dev';
 
-const intro = `# Offline Writer: start a session
-1. In the menu choose **Runtime, then Change runtime type, then T4 GPU**, and save.
-2. Pick your model in cell 1.
-3. Choose **Runtime, then Run all**. Gemma loads from your Google Drive, so allow Drive if asked. The other models download on Google's side and use none of your mobile data.
-4. After about a minute, tap **Open in Offline Writer** at the bottom of cell 2.
+const intro = (model, note) => `# Offline Writer: ${model}
+Your model is already chosen. ${note}
+1. If Colab asks, choose **Runtime, then Change runtime type, then T4 GPU**, and save.
+2. Choose **Runtime, then Run all**.
+3. After about a minute, tap **Open in Offline Writer** at the bottom of cell 2.
 
 Free sessions end after a long pause. Your drafts stay in the app, on your device.
 
@@ -138,42 +139,45 @@ finally:
     proc.terminate()
 `;
 
-const nb = {
-  nbformat: 4,
-  nbformat_minor: 0,
-  metadata: {
-    accelerator: 'GPU',
-    colab: { gpuType: 'T4', provenance: [], name: 'Offline_Writer.ipynb' },
-    kernelspec: { display_name: 'Python 3', name: 'python3' },
-    language_info: { name: 'python' },
-  },
-  cells: [
-    {
-      cell_type: 'markdown',
-      metadata: {},
-      source: intro.split('\n').map((l, i, a) => (i < a.length - 1 ? l + '\n' : l)),
+export const NOTEBOOKS = [
+  { id: 'Gemma 3 4B', file: 'Offline_Writer_Gemma.ipynb', note: 'It loads from your Google Drive, so allow Drive if asked. If it is not there it downloads instead.' },
+  { id: 'Lumimaid 8B', file: 'Offline_Writer_Lumimaid.ipynb', note: 'It downloads on Google\'s side and uses none of your mobile data.' },
+  { id: 'Stheno 8B', file: 'Offline_Writer_Stheno.ipynb', note: 'It downloads on Google\'s side and uses none of your mobile data.' },
+  { id: 'Dolphin 8B', file: 'Offline_Writer_Dolphin.ipynb', note: 'It downloads on Google\'s side and uses none of your mobile data.' },
+  { id: 'Other (paste a Hugging Face link below)', file: 'Offline_Writer_Other.ipynb', note: 'Paste a link to a .gguf file on huggingface.co into cell 1 first.' },
+];
+
+const lines = (text) => text.split('\n').map((l, i, a) => (i < a.length - 1 ? l + '\n' : l));
+
+export function makeNotebook(entry) {
+  const label = entry.id.startsWith('Other') ? 'Your own model' : entry.id;
+  return {
+    nbformat: 4,
+    nbformat_minor: 0,
+    metadata: {
+      accelerator: 'GPU',
+      colab: { gpuType: 'T4', provenance: [], name: entry.file },
+      kernelspec: { display_name: 'Python 3', name: 'python3' },
+      language_info: { name: 'python' },
     },
-    {
-      cell_type: 'code',
-      metadata: { cellView: 'form' },
-      execution_count: null,
-      outputs: [],
-      source: cell1.split('\n').map((l, i, a) => (i < a.length - 1 ? l + '\n' : l)),
-    },
-    {
-      cell_type: 'code',
-      metadata: { cellView: 'form' },
-      execution_count: null,
-      outputs: [],
-      source: cell2.split('\n').map((l, i, a) => (i < a.length - 1 ? l + '\n' : l)),
-    },
-  ],
-};
+    cells: [
+      { cell_type: 'markdown', metadata: {}, source: lines(intro(label, entry.note)) },
+      {
+        cell_type: 'code',
+        metadata: { cellView: 'form' },
+        execution_count: null,
+        outputs: [],
+        source: lines(cell1.replace('MODEL = "Lumimaid 8B"', `MODEL = "${entry.id}"`)),
+      },
+      { cell_type: 'code', metadata: { cellView: 'form' }, execution_count: null, outputs: [], source: lines(cell2) },
+    ],
+  };
+}
 
 if (process.argv[1].endsWith('make-notebook.mjs')) {
   mkdirSync('notebook', { recursive: true });
-  const json = JSON.stringify(nb, null, 1) + '\n';
-  writeFileSync('notebook/Offline_Writer.ipynb', json);
-  writeFileSync('public/Offline_Writer.ipynb', json); // the app fills in the user's choices and offers it as a download
-  console.log('Wrote notebook/Offline_Writer.ipynb and public/Offline_Writer.ipynb');
+  for (const entry of NOTEBOOKS) {
+    writeFileSync(`notebook/${entry.file}`, JSON.stringify(makeNotebook(entry), null, 1) + '\n');
+  }
+  console.log(`Wrote ${NOTEBOOKS.length} notebooks to notebook/`);
 }

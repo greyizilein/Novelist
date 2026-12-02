@@ -336,7 +336,7 @@ function Editor({ draft }: { draft: Draft }) {
         <div className="note">
           <Icon name="clock" size={18} />
           <p>
-            {msg.write.needSession} <a href="#session">{msg.write.startSession}</a>
+            {msg.write.needSession} <a href="#start">{msg.write.startSession}</a>
           </p>
         </div>
       )}

@@ -20,7 +20,7 @@ export function StatusPill() {
           ? msg.status.connecting
           : msg.status.none;
   return (
-    <a className="pill" href="#session" aria-live="polite">
+    <a className="pill" href="#start" aria-live="polite">
       <span className={`dot ${dot}`} />
       <span className="t">{text}</span>
     </a>

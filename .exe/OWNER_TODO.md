@@ -11,13 +11,15 @@
 - [x] App is live at https://novelist.grey-izilein.workers.dev (checked 2026-12-02: welcome screen, one-tap link, service worker and security headers all work).
 - [ ] Merge the new pull request (Ready for review, then Merge). It adds all the working screens. Cloudflare then updates the live app by itself in about two minutes.
 
-## Guide: test the notebook (about 10 minutes, after the app is online)
+## Guide: first real session (about 10 minutes, after you merge the pull request)
 
-1. On your phone open this link: https://colab.research.google.com/github/greyizilein/Novelist/blob/main/notebook/Offline_Writer.ipynb (this link works after you have merged the pull request).
-2. Tap **Runtime**, then **Change runtime type**, then choose **T4 GPU**, then **Save**.
-3. In cell 1 leave **Gemma 3 4B** selected (it loads from your Drive) or pick another model, then tap **Runtime**, then **Run all**. Allow Google Drive if it asks.
-4. Wait about a minute. At the bottom tap **Open in Offline Writer**.
-5. Tell me what the Session screen says, and how many tok/s it shows after the first reply.
+1. Open https://novelist.grey-izilein.workers.dev on your phone. The Start screen has everything on one page.
+2. Tap what you are writing (Storyteller), tap **Gemma 3 4B** (it loads from your Drive), and leave **Balanced**.
+3. Tap **Open Colab**. Colab opens with Gemma already chosen. If it asks, choose **Runtime**, then **Change runtime type**, then **T4 GPU**, then **Save**.
+4. Tap **Runtime**, then **Run all**. Allow Google Drive if asked.
+5. After about a minute tap **Open in Offline Writer** at the bottom. The app connects by itself and shows **Start writing**.
+6. Tap **Start writing**, type a first line, tap **Add my text**, then **Continue**.
+7. Tell me what you saw, the tok/s shown under your text, and how long the session lasts when idle.
 
 ## Needed before launch
 

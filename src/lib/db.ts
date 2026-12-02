@@ -56,6 +56,15 @@ export const BUILT_IN_PROMPTS: Prompt[] = [
   },
 ];
 
+/** Built-in prompts first, in their usual order, then the user's own. */
+export function sortPrompts(prompts: Prompt[]): Prompt[] {
+  const rank = (p: Prompt) => {
+    const i = BUILT_IN_PROMPTS.findIndex((b) => b.id === p.id);
+    return i === -1 ? BUILT_IN_PROMPTS.length : i;
+  };
+  return [...prompts].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Adds the built-in prompts on first run without overwriting edits to them. */
 export async function ensureSeed(db: AppDb): Promise<void> {
   for (const p of BUILT_IN_PROMPTS) {

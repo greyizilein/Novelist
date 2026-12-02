@@ -1,7 +1,7 @@
 # Offline Writer: project tracker (repo: Novelist)
 
 **Current phase:** 4. Build (all v1 screens built; waiting for the owner to merge and test on real Colab)
-**Status in one line:** All eight v1 features are built and tested against a fake model server. Not yet tried on a real Colab session.
+**Status in one line:** The simplified one-screen app is built and tested against a fake model server. Not yet tried on a real Colab session.
 **Next checkpoint:** Web app approval (after Phase 4 and 5)
 
 ## Links

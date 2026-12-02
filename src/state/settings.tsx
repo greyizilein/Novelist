@@ -2,12 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import { PRESETS, type PresetId, type Sampler } from '../lib/profiles';
 import { safeStorage } from '../lib/storage';
+import { DEFAULT_MODEL } from '../lib/notebook';
 
 export type Theme = 'dark' | 'light' | 'system';
 export type SamplerChoice = Sampler & { preset: PresetId | 'custom' };
 
 interface Settings {
   theme: Theme;
+  /** The model chosen on the Start screen. */
+  modelChoice: string;
   activePromptId: string;
   /** Sampler settings, remembered per model name (for example "Lumimaid 8B"). */
   samplers: Record<string, SamplerChoice>;
@@ -15,13 +18,19 @@ interface Settings {
 
 interface SettingsApi extends Settings {
   setTheme(theme: Theme): void;
+  setModelChoice(model: string): void;
   setActivePrompt(id: string): void;
   samplerFor(model: string): SamplerChoice;
   setSampler(model: string, sampler: SamplerChoice): void;
 }
 
 const KEY = 'ow.settings';
-const DEFAULTS: Settings = { theme: 'dark', activePromptId: 'storyteller', samplers: {} };
+const DEFAULTS: Settings = {
+  theme: 'dark',
+  modelChoice: DEFAULT_MODEL,
+  activePromptId: 'storyteller',
+  samplers: {},
+};
 
 function load(): Settings {
   const raw = safeStorage.get(KEY);
@@ -30,6 +39,7 @@ function load(): Settings {
     const parsed = JSON.parse(raw) as Partial<Settings>;
     return {
       theme: parsed.theme === 'light' || parsed.theme === 'system' ? parsed.theme : 'dark',
+      modelChoice: typeof parsed.modelChoice === 'string' ? parsed.modelChoice : DEFAULT_MODEL,
       activePromptId:
         typeof parsed.activePromptId === 'string' ? parsed.activePromptId : 'storyteller',
       samplers: parsed.samplers && typeof parsed.samplers === 'object' ? parsed.samplers : {},
@@ -55,6 +65,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [state.theme]);
 
   const setTheme = useCallback((theme: Theme) => setState((s) => ({ ...s, theme })), []);
+  const setModelChoice = useCallback(
+    (modelChoice: string) => setState((s) => ({ ...s, modelChoice })),
+    [],
+  );
   const setActivePrompt = useCallback(
     (activePromptId: string) => setState((s) => ({ ...s, activePromptId })),
     [],
@@ -69,11 +83,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       setTheme,
+      setModelChoice,
       setActivePrompt,
       setSampler,
       samplerFor: (model) => state.samplers[model] ?? { ...PRESETS.balanced, preset: 'balanced' },
     }),
-    [state, setTheme, setActivePrompt, setSampler],
+    [state, setTheme, setModelChoice, setActivePrompt, setSampler],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

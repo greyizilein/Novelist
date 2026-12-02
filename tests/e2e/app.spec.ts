@@ -12,44 +12,6 @@ async function newDraft(page: Page) {
   await expect(page).toHaveURL(/#write\//);
 }
 
-test.describe('the buttons do things', () => {
-  test('session screen: the Colab button opens the real notebook link', async ({ page }) => {
-    await page.goto('/#session');
-    const link = page.getByRole('link', { name: 'Open the notebook in Colab' });
-    await expect(link).toHaveAttribute(
-      'href',
-      'https://colab.research.google.com/github/greyizilein/Novelist/blob/main/notebook/Offline_Writer.ipynb',
-    );
-    await expect(link).toHaveAttribute('target', '_blank');
-  });
-
-  test('notebook page: downloads a notebook already filled in with my choices', async ({
-    page,
-  }) => {
-    await page.goto('/#notebook');
-    await page.getByLabel('Model', { exact: true }).selectOption('Stheno 8B');
-    await page.getByLabel('Context size').selectOption('16384');
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Download notebook' }).click(),
-    ]);
-    expect(download.suggestedFilename()).toBe('Offline_Writer.ipynb');
-    const path = await download.path();
-    const nb = JSON.parse((await import('node:fs')).readFileSync(path, 'utf8'));
-    const cell1 = nb.cells[1].source.join('');
-    expect(cell1).toContain('MODEL = "Stheno 8B"');
-    expect(cell1).toContain('CONTEXT_SIZE = 16384');
-    expect(cell1).toContain(`APP_URL = "${new URL(page.url()).origin}"`);
-    expect(nb.cells[2].source.join('')).toContain('remotetunnel');
-  });
-
-  test('notebook page: the Other choice asks for a link', async ({ page }) => {
-    await page.goto('/#notebook');
-    await page.getByLabel('Model', { exact: true }).selectOption({ index: 4 });
-    await expect(page.getByLabel('Link to a .gguf file on Hugging Face')).toBeVisible();
-  });
-});
-
 test.describe('drafts and writing', () => {
   test('start a draft, add my text, let the model continue, stop, regenerate, edit, copy', async ({
     page,
@@ -154,7 +116,7 @@ test.describe('drafts and writing', () => {
 
 test.describe('prompts and settings', () => {
   test('create, edit and use my own prompt, then delete it', async ({ page }) => {
-    await page.goto('/#prompts');
+    await page.goto('/#settings');
     await expect(page.getByRole('heading', { name: 'Storyteller' })).toBeVisible();
     await page.getByRole('button', { name: 'New prompt' }).click();
     await page.getByLabel('Name').fill('Noir narrator');

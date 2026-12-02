@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import { db } from '../lib/appdb';
-import { BUILT_IN_PROMPTS, newId, type Prompt, type PromptMode } from '../lib/db';
+import { BUILT_IN_PROMPTS, newId, sortPrompts, type Prompt, type PromptMode } from '../lib/db';
 import { promptMode } from '../lib/generate';
 import { useLive } from '../state/useLive';
 import { useSettings } from '../state/settings';
 import { useToast } from '../state/toast';
 import { msg } from '../messages';
 
-export function Prompts() {
+export function PromptsSection() {
   const prompts = useLive(() => db.prompts.toArray(), [], []);
   const { activePromptId, setActivePrompt } = useSettings();
   const toast = useToast();
   const [open, setOpen] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const ordered = [...prompts].sort((a, b) => Number(b.builtIn) - Number(a.builtIn));
+  const ordered = sortPrompts(prompts);
 
   const add = async () => {
     const id = newId();
@@ -46,12 +46,9 @@ export function Prompts() {
   };
 
   return (
-    <section className="view gut">
-      <div className="head">
-        <span className="eyebrow">{msg.prompts.eyebrow}</span>
-        <h1>{msg.prompts.heading}</h1>
-        <p className="muted">{msg.prompts.lead}</p>
-      </div>
+    <div className="card">
+      <h2 style={{ fontSize: '1.1rem' }}>{msg.prompts.heading}</h2>
+      <p className="muted small">{msg.prompts.lead}</p>
       <div className="list">
         {ordered.map((p) => {
           const isOpen = open === p.id;
@@ -167,9 +164,11 @@ export function Prompts() {
           );
         })}
       </div>
-      <button className="btn" type="button" onClick={add}>
-        {msg.prompts.newPrompt}
-      </button>
-    </section>
+      <div>
+        <button className="btn" type="button" onClick={add}>
+          {msg.prompts.newPrompt}
+        </button>
+      </div>
+    </div>
   );
 }

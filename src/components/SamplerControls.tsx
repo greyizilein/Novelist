@@ -10,34 +10,42 @@ const SLIDERS = [
   ['maxLength', msg.settings.length, 50, 800, 10],
 ] as const;
 
-/** Preset chips and sliders for one model. Changes are saved straight away. */
-export function SamplerControls({ model, idPrefix }: { model: string; idPrefix: string }) {
+/** Tight, Balanced and Creative chips for one model. */
+export function PresetChips({ model }: { model: string }) {
   const { samplerFor, setSampler } = useSettings();
   const toast = useToast();
   const current = samplerFor(model);
-
   const applyPreset = (id: PresetId) => {
     setSampler(model, { ...PRESETS[id], preset: id });
     toast(msg.settings.presetApplied(msg.settings.presets[id]));
   };
+  return (
+    <div className="chips" role="group" aria-label="Presets">
+      {(['tight', 'balanced', 'creative'] as const).map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="chip"
+          aria-pressed={current.preset === id}
+          onClick={() => applyPreset(id)}
+        >
+          {msg.settings.presets[id]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Preset chips and sliders for one model. Changes are saved straight away. */
+export function SamplerControls({ model, idPrefix }: { model: string; idPrefix: string }) {
+  const { samplerFor, setSampler } = useSettings();
+  const current = samplerFor(model);
   const change = (key: keyof SamplerChoice, value: number) =>
     setSampler(model, { ...current, [key]: value, preset: 'custom' });
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="chips" role="group" aria-label="Presets">
-        {(['tight', 'balanced', 'creative'] as const).map((id) => (
-          <button
-            key={id}
-            type="button"
-            className="chip"
-            aria-pressed={current.preset === id}
-            onClick={() => applyPreset(id)}
-          >
-            {msg.settings.presets[id]}
-          </button>
-        ))}
-      </div>
+      <PresetChips model={model} />
       {SLIDERS.map(([key, [label, hint], min, max, step]) => (
         <div className="slider" key={key}>
           <div className="lab">
