@@ -1,40 +1,33 @@
 import { useEffect, useState } from 'react';
 
-export const ROUTES = [
-  'welcome',
-  'session',
-  'drafts',
-  'write',
-  'prompts',
-  'settings',
-  'notebook',
-] as const;
+export const ROUTES = ['start', 'drafts', 'write', 'settings'] as const;
 export type Route = (typeof ROUTES)[number];
 
-function read(): Route {
-  const name = window.location.hash.replace('#', '');
-  return (ROUTES as readonly string[]).includes(name) ? (name as Route) : defaultRoute();
+export interface RouteState {
+  name: Route;
+  /** The draft id on #write/<id>. */
+  id: string | null;
 }
 
-/** First visit goes to the welcome screen; after that the app opens on drafts. */
-function defaultRoute(): Route {
-  try {
-    return localStorage.getItem('ow.seen') ? 'drafts' : 'welcome';
-  } catch {
-    return 'welcome';
-  }
+/** Old addresses from earlier builds still land somewhere sensible. */
+const ALIASES: Record<string, Route> = {
+  welcome: 'start',
+  session: 'start',
+  notebook: 'start',
+  prompts: 'settings',
+};
+
+function read(): RouteState {
+  const [raw = '', id] = window.location.hash.replace('#', '').split('/');
+  const name = ALIASES[raw] ?? raw;
+  if ((ROUTES as readonly string[]).includes(name)) return { name: name as Route, id: id ?? null };
+  return { name: 'start', id: null };
 }
 
-export function markSeen(): void {
-  try {
-    localStorage.setItem('ow.seen', '1');
-  } catch {
-    /* storage unavailable */
-  }
-}
+export const writeHref = (id: string): string => `#write/${id}`;
 
-export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(read);
+export function useRoute(): RouteState {
+  const [route, setRoute] = useState<RouteState>(read);
   useEffect(() => {
     const on = () => {
       setRoute(read());

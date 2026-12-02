@@ -5,6 +5,12 @@ const PATHS = {
   settings:
     'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  back: 'M15 5l-7 7 7 7',
+  play: 'M8 5l11 7-11 7z',
+  stop: 'M7 7h10v10H7z',
+  redo: 'M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6',
+  copy: 'M8 8h11v11H8zM5 15V6a2 2 0 0 1 2-2h9',
+  edit: 'M4 20h4L19 9l-4-4L4 16z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

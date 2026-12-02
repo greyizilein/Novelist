@@ -787,3 +787,120 @@ pre.code {
     transition: none;
   }
 }
+
+/* writing screen additions */
+.wtitle-input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--fg);
+  font: 600 1.05rem var(--serif);
+  padding: 10px 8px;
+  text-overflow: ellipsis;
+}
+.wtitle-input::placeholder {
+  color: var(--fg-3);
+}
+.ms .seg-edit {
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--fg);
+  font: inherit;
+  line-height: 1.6;
+}
+.ms .seg-edit.ai {
+  border-left: 2px solid var(--accent);
+}
+.ms .empty-ms {
+  color: var(--fg-3);
+  font-family: var(--ui);
+  font-size: 1rem;
+}
+.composer textarea.input {
+  min-height: 48px;
+  max-height: 160px;
+  resize: none;
+  line-height: 1.4;
+}
+.err {
+  color: var(--bad);
+}
+
+/* start screen */
+.step-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--ui);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.step-h .n {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 0.8rem var(--mono);
+  color: var(--accent);
+  flex: none;
+}
+.opt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--fg);
+}
+.opt span {
+  color: var(--fg-2);
+  font-size: 0.85rem;
+}
+.opt[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.btn.big {
+  min-height: 56px;
+  font-size: 1.05rem;
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg-2);
+  font-size: 0.95rem;
+}
+details.more {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 0 16px;
+}
+details.more summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--fg-2);
+}
+details.more[open] {
+  padding-bottom: 16px;
+}
+details.more[open] summary {
+  margin-bottom: 4px;
+}

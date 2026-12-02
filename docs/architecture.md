@@ -41,7 +41,7 @@ Offline Writer is a website that runs entirely in your browser. There is no serv
 
 ## Hosting
 
-Cloudflare Workers Static Assets: `wrangler.jsonc` serves `dist/` and `public/_headers` sets the security headers and a Content Security Policy (own files, Google Fonts, and https or this-device connections for the session link). Deploys come from Cloudflare Workers Builds on every push to main (build `npm run build`, deploy `npx wrangler deploy`). Tested locally with `npm run host`.
+Cloudflare Workers Static Assets: `wrangler.jsonc` serves `dist/` and `public/_headers` sets the security headers and a Content Security Policy (own files, Google Fonts, and https or this-device connections for the session link). The Worker is named `novelist` (it must match the name in the Cloudflare dashboard). Deploys come from Cloudflare Workers Builds on every push to main (build `npm run build`, deploy `npx wrangler deploy`). Tested locally with `npm run host`.
 
 ## Data and privacy
 

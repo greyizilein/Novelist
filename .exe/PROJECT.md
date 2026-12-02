@@ -1,14 +1,14 @@
 # Offline Writer: project tracker (repo: Novelist)
 
-**Current phase:** 3. Foundation (finishing), then 4. Build
-**Status in one line:** Project, connection layer, tests, CI and notebook done. Waiting for the owner to put the app online on Cloudflare and run one Colab test.
+**Current phase:** 4. Build (all v1 screens built; waiting for the owner to merge and test on real Colab)
+**Status in one line:** The simplified one-screen app is built and tested against a fake model server. Not yet tried on a real Colab session.
 **Next checkpoint:** Web app approval (after Phase 4 and 5)
 
 ## Links
 
 - Repo: https://github.com/greyizilein/Novelist (branch claude/offline-model-performance-j05olc)
 - Preview: https://claude.ai/artifact/X9EqWVwGK3PYYQfTijJDSg (private; source docs/design/preview.html)
-- Live web app: not yet
+- Live web app: https://novelist.grey-izilein.workers.dev
 - Play Store listing: not planned
 - Dashboards: none yet
 
@@ -73,6 +73,5 @@
 - Colab free-tier rules may end tunnelled sessions (see plan, section 9).
 - Streaming through the public tunnel and on the T4 GPU is not yet confirmed (build sandbox cannot reach trycloudflare.com). Local KoboldCpp 1.125.1: CORS, streaming, model name, speed and tunnel line confirmed.
 - 4 moderate npm advisories in the service worker build tool (glob, minimatch). Build-time only, accepted.
-- Hosting is set up for Cloudflare but the owner must create the Workers Builds connection (my tools cannot deploy).
 - wrangler (dev tool) carries a high advisory in ws; local dev server only, accepted.
 - App name "Offline Writer" is similar to existing store apps; domain availability unconfirmed.
