@@ -264,6 +264,10 @@ function Launch({ promptName }: { promptName?: string }) {
       </details>
       <div className="note">
         <Icon name="clock" size={18} />
+        <p>{msg.start.connectingNote}</p>
+      </div>
+      <div className="note">
+        <Icon name="clock" size={18} />
         <p>{msg.start.freeNote}</p>
       </div>
     </div>
