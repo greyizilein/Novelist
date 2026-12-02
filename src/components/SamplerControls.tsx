@@ -7,7 +7,7 @@ const SLIDERS = [
   ['temperature', msg.settings.temperature, 0.2, 1.5, 0.05],
   ['minP', msg.settings.minP, 0, 0.3, 0.01],
   ['dryMultiplier', msg.settings.dry, 0, 2, 0.1],
-  ['maxLength', msg.settings.length, 50, 800, 10],
+  ['maxLength', msg.settings.length, 100, 1500, 50],
 ] as const;
 
 /** Tight, Balanced and Creative chips for one model. */

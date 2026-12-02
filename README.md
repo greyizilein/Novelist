@@ -20,7 +20,7 @@ npm run dev        # the app, at http://localhost:5173
 npm run mock       # a fake KoboldCpp at http://127.0.0.1:5099, to try the app without a GPU
 ```
 
-In the app, open Session and paste `http://127.0.0.1:5099`.
+In the app, tap the gear, then Set up my model, open the last step, choose Paste a session link instead and paste `http://127.0.0.1:5099`.
 
 ## Checks
 

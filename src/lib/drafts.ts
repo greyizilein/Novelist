@@ -1,12 +1,17 @@
 import { newId, type AppDb, type Draft, type Segment } from './db';
 import { manuscriptText } from './generate';
 
-export async function createDraft(db: AppDb, promptId: string): Promise<string> {
+export async function createDraft(
+  db: AppDb,
+  promptId: string,
+  segments: Segment[] = [],
+  title = '',
+): Promise<string> {
   const now = Date.now();
   const draft: Draft = {
     id: newId(),
-    title: '',
-    segments: [],
+    title,
+    segments,
     promptId,
     createdAt: now,
     updatedAt: now,
@@ -42,4 +47,10 @@ export function displayTitle(draft: Pick<Draft, 'title' | 'segments'>): string {
   const words = manuscriptText(draft.segments).split(/\s+/).filter(Boolean);
   if (words.length === 0) return 'Untitled';
   return words.length > 6 ? `${words.slice(0, 6).join(' ')}…` : words.join(' ');
+}
+
+/** A chat is named after its first message until there is something better. */
+export function autoTitle(firstMessage: string, max = 40): string {
+  const text = firstMessage.replace(/\s+/g, ' ').trim();
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }

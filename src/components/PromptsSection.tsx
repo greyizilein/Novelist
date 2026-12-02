@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { db } from '../lib/appdb';
-import { BUILT_IN_PROMPTS, newId, sortPrompts, type Prompt, type PromptMode } from '../lib/db';
-import { promptMode } from '../lib/generate';
+import { BUILT_IN_PROMPTS, newId, sortPrompts, type Prompt } from '../lib/db';
 import { useLive } from '../state/useLive';
 import { useSettings } from '../state/settings';
 import { useToast } from '../state/toast';
@@ -23,7 +22,6 @@ export function PromptsSection() {
       name: msg.prompts.newName,
       body: msg.prompts.newBody,
       builtIn: false,
-      mode: 'continue',
     });
     setOpen(id);
   };
@@ -108,20 +106,6 @@ export function PromptsSection() {
                       }}
                     />
                   </div>
-                  {!p.builtIn && (
-                    <div className="field">
-                      <label htmlFor={`pm-${p.id}`}>{msg.prompts.modeLabel}</label>
-                      <select
-                        id={`pm-${p.id}`}
-                        className="input"
-                        defaultValue={promptMode(p)}
-                        onChange={(e) => patch(p.id, { mode: e.target.value as PromptMode })}
-                      >
-                        <option value="continue">{msg.prompts.modeContinue}</option>
-                        <option value="instruct">{msg.prompts.modeInstruct}</option>
-                      </select>
-                    </div>
-                  )}
                   <div className="row">
                     <button className="btn primary sm" type="button" onClick={() => use(p)}>
                       {msg.prompts.useForNew}

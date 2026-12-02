@@ -2,40 +2,33 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../components/Icon';
 import { PresetCards } from '../components/SamplerControls';
+import { TopBar } from '../components/TopBar';
 import { db } from '../lib/appdb';
 import { sortPrompts } from '../lib/db';
-import { createDraft, displayTitle } from '../lib/drafts';
-import { FORMATS, type FormatId } from '../lib/formats';
-import { promptMode } from '../lib/generate';
 import { MODEL_CHOICES, colabUrl, samplerKey } from '../lib/notebook';
 import { safeStorage } from '../lib/storage';
 import { useLive } from '../state/useLive';
 import { useSession } from '../state/session';
 import { useSettings } from '../state/settings';
-import { writeHref } from '../state/route';
 import { msg } from '../messages';
 
-const ONBOARDED = 'ow.onboarded';
 const STEPS = 4;
 
-export function Start() {
-  const s = useSession();
-  const [changing, setChanging] = useState(false);
-  if (s.status === 'on' && !changing) return <Ready onChange={() => setChanging(true)} />;
-  return <Onboarding onCancel={s.status === 'on' ? () => setChanging(false) : undefined} />;
-}
-
 /** The swipeable setup: one step per screen, dots and Next at the bottom. */
-function Onboarding({ onCancel }: { onCancel?: () => void }) {
+export function Setup({ changing }: { changing: boolean }) {
   const s = useSession();
   const { modelChoice, setModelChoice, activePromptId, setActivePrompt } = useSettings();
   const prompts = useLive(() => db.prompts.toArray(), [], []);
   const key = s.profile?.name ?? samplerKey(modelChoice);
+  const onboarded = !!safeStorage.get('ow.onboarded');
+
+  // Once the model connects, the chat is the place to be.
+  useEffect(() => {
+    if (s.status === 'on' && !changing) window.location.hash = 'chat';
+  }, [s.status, changing]);
 
   // Someone who has been through it once lands on the last step: just tap Open Colab.
-  const [index, setIndex] = useState(() =>
-    !onCancel && safeStorage.get(ONBOARDED) ? STEPS - 1 : 0,
-  );
+  const [index, setIndex] = useState(() => (!changing && onboarded ? STEPS - 1 : 0));
   const track = useRef<HTMLDivElement>(null);
   const moving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -69,6 +62,20 @@ function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   return (
     <>
+      <TopBar
+        left={
+          onboarded ? (
+            <a
+              className="icon-btn"
+              href={changing ? '#settings' : '#chat'}
+              aria-label={changing ? msg.settings.heading : msg.settings.back}
+            >
+              <Icon name="back" />
+            </a>
+          ) : undefined
+        }
+        title={msg.appName}
+      />
       <section className="view gut" style={{ paddingBottom: 150 }}>
         {s.status === 'ended' && (
           <div className="note" role="status">
@@ -95,7 +102,15 @@ function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   onClick={() => setActivePrompt(p.id)}
                 >
                   <b>{p.name}</b>
-                  <span>{msg.start.promptHint[promptMode(p)]}</span>
+                  <span>
+                    {
+                      msg.start.promptHint[
+                        p.id === 'storyteller' || p.id === 'humaniser' || p.id === 'assistant'
+                          ? p.id
+                          : 'other'
+                      ]
+                    }
+                  </span>
                 </button>
               ))}
             </div>
@@ -147,10 +162,10 @@ function Onboarding({ onCancel }: { onCancel?: () => void }) {
             <button className="btn primary" type="button" onClick={() => go(index + 1)}>
               {msg.start.next}
             </button>
-          ) : onCancel ? (
-            <button className="btn ghost" type="button" onClick={onCancel}>
-              {msg.start.backToSession}
-            </button>
+          ) : changing ? (
+            <a className="btn ghost" href="#settings">
+              {msg.start.backToSettings}
+            </a>
           ) : (
             <span style={{ minWidth: 72 }} />
           )}
@@ -183,7 +198,7 @@ function Slide({
     >
       <div className="head">
         <span className="eyebrow">{msg.start.stepOf(n, STEPS)}</span>
-        <h1>{title}</h1>
+        <h2 className="slide-title">{title}</h2>
         <p className="muted">{lead}</p>
       </div>
       {children}
@@ -213,7 +228,7 @@ function Launch({ promptName }: { promptName?: string }) {
         rel="noopener noreferrer"
         onClick={() => {
           setOpened(true);
-          safeStorage.set(ONBOARDED, '1');
+          safeStorage.set('ow.onboarded', '1');
         }}
       >
         {msg.start.openColab}
@@ -271,87 +286,5 @@ function Launch({ promptName }: { promptName?: string }) {
         <p>{msg.start.freeNote}</p>
       </div>
     </div>
-  );
-}
-
-/** Once connected: what is running and one big Start writing button. No setup to scroll through. */
-function Ready({ onChange }: { onChange: () => void }) {
-  const s = useSession();
-  const { activePromptId } = useSettings();
-  const last = useLive(() => db.drafts.orderBy('updatedAt').reverse().first(), [], undefined);
-  if (!s.info || !s.profile || !s.format) return null;
-  const formatLabel = FORMATS[s.format].label;
-
-  const start = async () => {
-    const id = await createDraft(db, activePromptId);
-    window.location.hash = writeHref(id).slice(1);
-  };
-
-  return (
-    <section className="view gut">
-      <div className="head">
-        <span className="eyebrow">{msg.start.eyebrow}</span>
-        <h1>{msg.start.headingReady}</h1>
-        <p className="muted">{msg.start.leadReady}</p>
-      </div>
-      <div className="card">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 style={{ fontSize: '1.2rem' }}>{s.profile.name}</h2>
-          <span className="tag on">{msg.start.connected}</span>
-        </div>
-        <p className="muted small mono" style={{ overflowWrap: 'anywhere' }}>
-          {s.info.model}
-        </p>
-        <dl className="kv">
-          <dt>{msg.start.kvFormat}</dt>
-          <dd>
-            {s.profile.known
-              ? msg.start.formatAuto(formatLabel)
-              : msg.start.formatUnknown(formatLabel)}
-          </dd>
-          <dt>{msg.start.kvContext}</dt>
-          <dd>{msg.start.contextValue(s.info.maxContext)}</dd>
-          <dt>{msg.start.kvSpeed}</dt>
-          <dd>{s.speed > 0 ? `${Math.round(s.speed)} tok/s` : msg.start.speedLater}</dd>
-        </dl>
-        {!s.profile.known && (
-          <div className="field">
-            <label htmlFor="fmt">{msg.start.unknownModelHelp}</label>
-            <select
-              id="fmt"
-              className="input"
-              value={s.format}
-              onChange={(e) => s.setFormat(e.target.value as FormatId)}
-            >
-              {Object.values(FORMATS).map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-      <button className="btn primary big" type="button" onClick={start}>
-        {msg.start.startWriting}
-      </button>
-      {last && (
-        <a className="btn" href={writeHref(last.id)}>
-          {msg.start.continueDraft(displayTitle(last))}
-        </a>
-      )}
-      <div className="row">
-        <button className="btn ghost" type="button" onClick={onChange}>
-          {msg.start.changeSetup}
-        </button>
-        <button className="btn ghost" type="button" onClick={s.disconnect}>
-          {msg.start.disconnect}
-        </button>
-      </div>
-      <div className="note">
-        <Icon name="clock" size={18} />
-        <p>{msg.start.saveHours}</p>
-      </div>
-    </section>
   );
 }

@@ -1,30 +1,44 @@
 import { useEffect, useState } from 'react';
+import { safeStorage } from '../lib/storage';
 
-export const ROUTES = ['start', 'drafts', 'write', 'settings'] as const;
+export const ROUTES = ['chat', 'setup', 'settings'] as const;
 export type Route = (typeof ROUTES)[number];
 
 export interface RouteState {
   name: Route;
-  /** The draft id on #write/<id>. */
+  /** The chat id on #chat/<id>, or "change" on #setup/change. */
   id: string | null;
+  /** Changes on every navigation, so opening "New chat" always starts a fresh screen. */
+  n: number;
 }
 
 /** Old addresses from earlier builds still land somewhere sensible. */
 const ALIASES: Record<string, Route> = {
-  welcome: 'start',
-  session: 'start',
-  notebook: 'start',
+  write: 'chat',
+  drafts: 'chat',
+  start: 'setup',
+  welcome: 'setup',
+  session: 'setup',
+  notebook: 'setup',
   prompts: 'settings',
 };
+
+let counter = 0;
+
+/** A returning person, or one arriving from the notebook link, lands in the chat. */
+function defaultRoute(): Route {
+  const fromNotebook = new URLSearchParams(window.location.search).has('s');
+  return fromNotebook || safeStorage.get('ow.onboarded') ? 'chat' : 'setup';
+}
 
 function read(): RouteState {
   const [raw = '', id] = window.location.hash.replace('#', '').split('/');
   const name = ALIASES[raw] ?? raw;
-  if ((ROUTES as readonly string[]).includes(name)) return { name: name as Route, id: id ?? null };
-  return { name: 'start', id: null };
+  const route = (ROUTES as readonly string[]).includes(name) ? (name as Route) : defaultRoute();
+  return { name: route, id: id ?? null, n: ++counter };
 }
 
-export const writeHref = (id: string): string => `#write/${id}`;
+export const chatHref = (id: string): string => `#chat/${id}`;
 
 export function useRoute(): RouteState {
   const [route, setRoute] = useState<RouteState>(read);

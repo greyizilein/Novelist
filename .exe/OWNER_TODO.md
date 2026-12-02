@@ -11,15 +11,12 @@
 - [x] App is live at https://novelist.grey-izilein.workers.dev (checked 2026-12-02: welcome screen, one-tap link, service worker and security headers all work).
 - [ ] Merge the new pull request (Ready for review, then Merge). It adds all the working screens. Cloudflare then updates the live app by itself in about two minutes.
 
-## Guide: first real session (about 10 minutes, after you merge the pull request)
+## Guide: try the new chat (about 5 minutes once your Colab session is running)
 
-1. Open https://novelist.grey-izilein.workers.dev on your phone. The Start screen has everything on one page.
-2. Swipe or tap **Next** through the four steps: pick what you are writing (Storyteller), pick **Gemma 3 4B**, and leave **Balanced**.
-3. On the last step tap **Open Colab**. Colab opens with Gemma already chosen. If it asks, choose **Runtime**, then **Change runtime type**, then **T4 GPU**, then **Save**.
-4. Tap **Runtime**, then **Run all**. Wait for **Connected** at the top (if it stays on Connecting for more than two minutes, Google may have no free GPU for you right now; try again in a while). The first time, cell 2 prints its progress for 2 to 5 minutes. Google Drive is only used if you tick USE_MY_GOOGLE_DRIVE in cell 1.
-5. After about a minute tap **Open in Offline Writer** at the bottom. The app connects by itself and shows **Start writing**.
-6. Tap **Start writing**, type a first line, tap **Add my text**, then **Continue**.
-7. Tell me what you saw, the tok/s shown under your text, and how long the session lasts when idle.
+1. Open https://novelist.grey-izilein.workers.dev. If you are connected you land in the chat. If not, tap **Set up my model** and follow the four steps.
+2. For stories pick **Lumimaid 8B** or **Stheno 8B** (Gemma 4B is the smallest and writes the weakest).
+3. Type an idea and tap the arrow. Use **Continue** if a reply stops mid-thought, and **Regenerate** for a different take.
+4. If the writing is still poor, tap the gear, then **Advanced**, then **Show the last request sent to the model**, and send me a screenshot. It shows exactly what the model received.
 
 ## Needed before launch
 
