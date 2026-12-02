@@ -6,22 +6,41 @@ const APP_URL = process.env.APP_URL ?? 'https://offline-writer.example';
 
 const intro = `# Offline Writer: start a session
 1. In the menu choose **Runtime, then Change runtime type, then T4 GPU**, and save.
-2. Pick where your model comes from in cell 1.
-3. Choose **Runtime, then Run all**. Allow Google Drive if asked (only needed for the Drive option).
+2. Pick your model in cell 1.
+3. Choose **Runtime, then Run all**. Gemma loads from your Google Drive, so allow Drive if asked. The other models download on Google's side and use none of your mobile data.
 4. After about a minute, tap **Open in Offline Writer** at the bottom of cell 2.
 
 Free sessions end after a long pause. Your drafts stay in the app, on your device.`;
 
 export const cell1 = `#@title 1. Choose your model
-MODEL_SOURCE = "Google Drive" #@param ["Google Drive", "Hugging Face link"]
-DRIVE_MODEL = "Llama-3-Lumimaid-8B-v0.1.q4_k_m.gguf" #@param ["Llama-3-Lumimaid-8B-v0.1.q4_k_m.gguf", "L3-8B-Stheno-v3.2-IQ4_XS-imat.gguf", "gemma-3-4b-it-abliterated-q4_k_m.gguf", "dolphin-2.9.4-llama3.1-8b-IQ2_M.gguf"]
-HUGGING_FACE_LINK = "" #@param {type:"string"}
+MODEL = "Lumimaid 8B" #@param ["Gemma 3 4B", "Lumimaid 8B", "Stheno 8B", "Dolphin 8B", "Other (paste a Hugging Face link below)"]
+OTHER_MODEL_LINK = "" #@param {type:"string"}
 CONTEXT_SIZE = 8192 #@param [4096, 8192, 16384]
 APP_URL = "${APP_URL}" #@param {type:"string"}
 `;
 
 export const cell2 = `#@title 2. Start the session
-import os, re, shutil, subprocess, sys, urllib.parse, urllib.request
+import os, re, shutil, subprocess, urllib.parse, urllib.request
+
+# Add new models here. "drive": True means look in the Models folder of your Google Drive first.
+MODELS = {
+    "Gemma 3 4B": {
+        "file": "gemma-3-4b-it-abliterated-q4_k_m.gguf", "drive": True,
+        "hf": "https://huggingface.co/mlabonne/gemma-3-4b-it-abliterated-GGUF/resolve/main/gemma-3-4b-it-abliterated.q4_k_m.gguf",
+    },
+    "Lumimaid 8B": {
+        "file": "Llama-3-Lumimaid-8B-v0.1.q4_k_m.gguf", "drive": False,
+        "hf": "https://huggingface.co/NeverSleep/Llama-3-Lumimaid-8B-v0.1-GGUF/resolve/main/Llama-3-Lumimaid-8B-v0.1.q4_k_m.gguf",
+    },
+    "Stheno 8B": {
+        "file": "L3-8B-Stheno-v3.2-IQ4_XS-imat.gguf", "drive": False,
+        "hf": "https://huggingface.co/Lewdiculous/L3-8B-Stheno-v3.2-GGUF-IQ-Imatrix/resolve/main/L3-8B-Stheno-v3.2-IQ4_XS-imat.gguf",
+    },
+    "Dolphin 8B": {
+        "file": "dolphin-2.9.4-llama3.1-8b-IQ2_M.gguf", "drive": False,
+        "hf": "https://huggingface.co/bartowski/dolphin-2.9.4-llama3.1-8b-GGUF/resolve/main/dolphin-2.9.4-llama3.1-8b-IQ2_M.gguf",
+    },
+}
 
 KOBOLD_URL = "https://github.com/LostRuins/koboldcpp/releases/latest/download/koboldcpp-linux-x64"
 NEEDS_GPU = True   # tests on a computer without a GPU turn this off
@@ -35,27 +54,47 @@ def check_gpu():
     if NEEDS_GPU and (shutil.which("nvidia-smi") is None or subprocess.run(["nvidia-smi", "-L"], capture_output=True).returncode != 0):
         fail("No GPU found. Choose Runtime, then Change runtime type, then T4 GPU, save, and run again.")
 
-def get_model():
-    if MODEL_SOURCE == "Google Drive":
+def from_drive(file):
+    try:
         from google.colab import drive
         drive.mount("/content/drive")
-        src = f"/content/drive/MyDrive/Models/{DRIVE_MODEL}"
-        if not os.path.exists(src):
-            fail(f"Could not find {DRIVE_MODEL} in the Models folder of your Google Drive. Check the folder name and the file name.")
-        dest = os.path.join(LOCAL_DIR, DRIVE_MODEL)
-        if not os.path.exists(dest):
-            print("Copying the model to the session (1 to 2 minutes)...")
-            shutil.copy(src, dest)
-        return dest
-    link = HUGGING_FACE_LINK.strip().replace("/blob/", "/resolve/")
+    except Exception:
+        print("Google Drive was not connected.")
+        return None
+    src = f"/content/drive/MyDrive/Models/{file}"
+    if not os.path.exists(src):
+        print(f"{file} is not in the Models folder of your Google Drive.")
+        return None
+    dest = os.path.join(LOCAL_DIR, file)
+    if not os.path.exists(dest):
+        print("Copying the model from your Drive (1 to 2 minutes)...")
+        shutil.copy(src, dest)
+    return dest
+
+def download(link, file):
+    link = link.strip().replace("/blob/", "/resolve/")
     if not link.startswith("https://huggingface.co/") or ".gguf" not in link:
         fail("Paste a link to a .gguf file on huggingface.co, for example https://huggingface.co/.../model.Q4_K_M.gguf")
-    name = os.path.basename(urllib.parse.urlparse(link).path)
-    dest = os.path.join(LOCAL_DIR, name)
+    file = file or os.path.basename(urllib.parse.urlparse(link).path)
+    dest = os.path.join(LOCAL_DIR, file)
     if not os.path.exists(dest):
-        print(f"Downloading {name} (this happens on Google's side and uses none of your mobile data)...")
-        subprocess.run(["curl", "-L", "--fail", "-o", dest, link], check=True)
+        print(f"Downloading {file} on Google's side. This uses none of your mobile data and takes about a minute...")
+        part = dest + ".part"
+        if subprocess.run(["curl", "-sSL", "--fail", "-o", part, link]).returncode != 0:
+            fail("The download failed. Check the link, then run this cell again.")
+        os.replace(part, dest)
     return dest
+
+def get_model():
+    if MODEL.startswith("Other"):
+        return download(OTHER_MODEL_LINK, None)
+    spec = MODELS[MODEL]
+    if spec["drive"]:
+        path = from_drive(spec["file"])
+        if path:
+            return path
+        print("Downloading it instead.")
+    return download(spec["hf"], spec["file"])
 
 def get_kobold():
     path = os.path.join(LOCAL_DIR, "koboldcpp")

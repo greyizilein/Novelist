@@ -1,8 +1,8 @@
 # Offline Writer: project tracker (repo: Novelist)
 
-**Current phase:** 2. Brand and design
-**Status in one line:** Brand kit, design system, content guide and clickable preview ready; waiting for design approval.
-**Next checkpoint:** Design approval
+**Current phase:** 3. Foundation (finishing), then 4. Build
+**Status in one line:** Project, connection layer, tests, CI and notebook done. Waiting for the owner to put the app online on Vercel and run one Colab test.
+**Next checkpoint:** Web app approval (after Phase 4 and 5)
 
 ## Links
 
@@ -71,5 +71,7 @@
 ## Known issues
 
 - Colab free-tier rules may end tunnelled sessions (see plan, section 9).
-- KoboldCpp CORS and streaming behaviour not yet confirmed by test.
+- Streaming through the public tunnel and on the T4 GPU is not yet confirmed (build sandbox cannot reach trycloudflare.com). Local KoboldCpp 1.125.1: CORS, streaming, model name, speed and tunnel line confirmed.
+- 4 moderate npm advisories in the service worker build tool (glob, minimatch). Build-time only, accepted.
+- Vercel connector cannot create projects (403); owner does the import.
 - App name "Offline Writer" is similar to existing store apps; domain availability unconfirmed.
