@@ -7,7 +7,7 @@
 **Exact next steps:**
 
 1. Phase 4 in this order: drafts list and storage, writing screen (stream, Stop, Regenerate, Continue, Edit, Copy), prompt library, settings and presets, notebook page (match the new model list: Gemma from Drive, three downloaded, other link), export and import UI, offline and session-ended states in the writing screen.
-2. When the owner sends the workers.dev address, run `APP_URL=<address> node scripts/make-notebook.mjs` and commit.
+2. Notebook already points at the live address (APP_URL default in scripts/make-notebook.mjs).
 3. Update docs/design/preview.html notebook tab to the new model list (Gemma from Drive; Lumimaid, Stheno, Dolphin download; other link) and republish the artifact.
-   **Watch out for:** Hosting is Cloudflare (owner chose it) and the Worker "novelist" already exists; my connector cannot read its address or build log, so ask the owner for the .workers.dev address; Dolphin is ChatML; trycloudflare cannot be reached from the build sandbox so tunnel streaming is unverified; tunnel creation occasionally fails (the notebook says to run cell 2 again); Playwright needs PW_CHROMIUM_PATH=/opt/pw-browsers/chromium in this environment.
+   **Watch out for:** Hosting is Cloudflare (owner chose it) and the app is live at https://novelist.grey-izilein.workers.dev (the owner created the Worker "novelist"; my connector cannot read its build log); Dolphin is ChatML; trycloudflare cannot be reached from the build sandbox so tunnel streaming is unverified; tunnel creation occasionally fails (the notebook says to run cell 2 again); Playwright needs PW_CHROMIUM_PATH=/opt/pw-browsers/chromium in this environment.
    **Owner tasks pending:** see OWNER_TODO.md

@@ -4,13 +4,12 @@
 
 - [x] Answer the five plan questions (done 2026-12-02).
 - [x] Approve the design (done 2026-12-02).
-- [ ] Run the notebook once in Colab and tell me the speed (guide below, about 10 minutes, after the app is online).
+- [ ] Run the notebook once in Colab and tell me the speed (guide below, about 10 minutes, after you merge pull request #5).
 
-## Status: app online with Cloudflare
+## Status: app online
 
-- [x] Pull request merged on GitHub (done).
-- [x] A Worker named **novelist** exists in your Cloudflare account (done). My config now uses that exact name, because Cloudflare builds fail when the names differ.
-- [ ] **Send me the address** that ends in **.workers.dev** (Cloudflare, Workers & Pages, novelist, Settings or Domains & Routes). I can see the Worker exists but my Cloudflare connection cannot read its address or its build log. If the build shows an error, tell me what it says.
+- [x] App is live at https://novelist.grey-izilein.workers.dev (checked 2026-12-02: welcome screen, one-tap link, service worker and security headers all work).
+- [ ] Merge pull request #5 (Ready for review, then Merge). It fixes the Worker name for future deploys and puts your address into the notebook.
 
 ## Guide: test the notebook (about 10 minutes, after the app is online)
 

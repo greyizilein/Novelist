@@ -2,7 +2,7 @@
 // The notebook is generated, never hand-edited, so its JSON is always valid.
 import { writeFileSync, mkdirSync } from 'node:fs';
 
-const APP_URL = process.env.APP_URL ?? 'https://offline-writer.example';
+const APP_URL = process.env.APP_URL ?? 'https://novelist.grey-izilein.workers.dev';
 
 const intro = `# Offline Writer: start a session
 1. In the menu choose **Runtime, then Change runtime type, then T4 GPU**, and save.
