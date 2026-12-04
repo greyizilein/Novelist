@@ -17,6 +17,15 @@ export const msg = {
     save: 'Save a backup',
   },
 
+  dictation: {
+    title: 'Dictate',
+    listening: 'Listening…',
+    paused: 'Paused',
+    keep: 'Done, keep what I said',
+    discard: 'Throw it away',
+    pause: 'Pause dictation',
+    resume: 'Carry on dictating',
+  },
   chat: {
     thinking: 'Thinking…',
     thinkingFor: (s: number) => `Thinking… ${s} s`,
@@ -71,6 +80,14 @@ export const msg = {
       other: 'What is on your mind?',
     },
     params: 'Model settings',
+    greeting: 'Hi there',
+    askTitle: 'What’s been on your mind lately?',
+    attach: 'Attach a text file',
+    dictate: 'Dictate',
+    switchModel: 'Switch',
+    connect: 'Connect',
+    fileTooBig: 'That file is too big. Try one under 400 KB.',
+    attached: (name: string) => `Added ${name}`,
     promptLabel: 'Prompt',
     emptyHint: {
       storyteller: 'Give me an idea, a scene or a few lines, and I will write the story.',
