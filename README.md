@@ -22,6 +22,10 @@ npm run mock       # a fake KoboldCpp at http://127.0.0.1:5099, to try the app w
 
 In the app, tap the gear, then Set up my model, open the last step, choose Paste a session link instead and paste `http://127.0.0.1:5099`.
 
+## On a computer
+
+The layout switches at 960 px wide: a permanent sidebar of chats, Enter to send, Shift+Enter for a new line, Ctrl+K for a new chat, Ctrl+comma for Settings, / to jump to the message box, Esc to stop a reply.
+
 ## Checks
 
 ```bash

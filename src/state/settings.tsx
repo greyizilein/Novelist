@@ -12,6 +12,8 @@ interface Settings {
   /** The model chosen on the Start screen. */
   modelChoice: string;
   activePromptId: string;
+  /** A few paragraphs the user wrote themselves, so the Humaniser can copy their voice. */
+  voiceSample: string;
   /** Sampler settings, remembered per model name (for example "Lumimaid 8B"). */
   samplers: Record<string, SamplerChoice>;
 }
@@ -19,8 +21,10 @@ interface Settings {
 interface SettingsApi extends Settings {
   setTheme(theme: Theme): void;
   setModelChoice(model: string): void;
+  setVoiceSample(text: string): void;
+  /** The settings in force for a model: the user's own if they chose any, else the prompt's preferred creativity. */
+  samplerFor(model: string, preferred?: PresetId): SamplerChoice;
   setActivePrompt(id: string): void;
-  samplerFor(model: string): SamplerChoice;
   setSampler(model: string, sampler: SamplerChoice): void;
 }
 
@@ -29,6 +33,7 @@ const DEFAULTS: Settings = {
   theme: 'dark',
   modelChoice: DEFAULT_MODEL,
   activePromptId: 'storyteller',
+  voiceSample: '',
   samplers: {},
 };
 
@@ -42,6 +47,7 @@ function load(): Settings {
       modelChoice: typeof parsed.modelChoice === 'string' ? parsed.modelChoice : DEFAULT_MODEL,
       activePromptId:
         typeof parsed.activePromptId === 'string' ? parsed.activePromptId : 'storyteller',
+      voiceSample: typeof parsed.voiceSample === 'string' ? parsed.voiceSample : '',
       samplers: parsed.samplers && typeof parsed.samplers === 'object' ? parsed.samplers : {},
     };
   } catch {
@@ -65,6 +71,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [state.theme]);
 
   const setTheme = useCallback((theme: Theme) => setState((s) => ({ ...s, theme })), []);
+  const setVoiceSample = useCallback(
+    (voiceSample: string) => setState((s) => ({ ...s, voiceSample })),
+    [],
+  );
   const setModelChoice = useCallback(
     (modelChoice: string) => setState((s) => ({ ...s, modelChoice })),
     [],
@@ -84,11 +94,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       ...state,
       setTheme,
       setModelChoice,
+      setVoiceSample,
       setActivePrompt,
       setSampler,
-      samplerFor: (model) => state.samplers[model] ?? { ...PRESETS.balanced, preset: 'balanced' },
+      samplerFor: (model, preferred) =>
+        state.samplers[model] ?? {
+          ...PRESETS[preferred ?? 'balanced'],
+          preset: preferred ?? 'balanced',
+        },
     }),
-    [state, setTheme, setModelChoice, setActivePrompt, setSampler],
+    [state, setTheme, setModelChoice, setVoiceSample, setActivePrompt, setSampler],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

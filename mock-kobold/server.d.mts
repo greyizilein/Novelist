@@ -2,6 +2,8 @@ export interface MockOptions {
   port?: number;
   model?: string;
   delayMs?: number;
+  /** The text the fake model streams back. */
+  reply?: string;
 }
 export interface Mock {
   url: string;

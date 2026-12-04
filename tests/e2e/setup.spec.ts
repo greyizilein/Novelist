@@ -6,8 +6,20 @@ const COLAB = 'https://colab.research.google.com/github/greyizilein/Novelist/blo
 const openColab = (page: Page) => page.getByRole('link', { name: 'Open Colab' });
 const titles = ['How should it behave?', 'Pick a model', 'How creative?', 'Start your session'];
 
+/** Waits until the sliding step has finished arriving, so what comes next is not clicked mid-glide. */
+async function arrived(page: Page, step: number) {
+  await expect
+    .poll(() =>
+      page
+        .locator('.pager')
+        .evaluate((el, n) => Math.abs(el.scrollLeft - (n - 1) * el.clientWidth) < 2, step),
+    )
+    .toBe(true);
+}
+
 /** Taps Next until the given step (1 to 4) is showing, from wherever the steps are now. */
 async function toStep(page: Page, step: number) {
+  await page.locator('.dots i').first().waitFor(); // the setup screen loads on demand
   const current = async () =>
     page
       .locator('.dots i')
@@ -18,6 +30,7 @@ async function toStep(page: Page, step: number) {
       'aria-current',
       'step',
     );
+    await arrived(page, at + 1);
   }
   await expect(page.locator(`.dots i:nth-child(${step})`)).toHaveAttribute('aria-current', 'step');
   await expect(page.getByRole('heading', { name: titles[step - 1]! })).toBeVisible();
@@ -179,7 +192,9 @@ test.describe('layout', () => {
     await page.goto(`/?s=${encodeURIComponent(mock.url)}`);
     await expect(page.getByLabel('Message')).toBeEnabled();
     await mock.close();
-    await expect(page.getByText('Session ended').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('main .substatus')).toContainText('Session ended', {
+      timeout: 10_000,
+    });
     await expect(page.getByLabel('Message')).toBeDisabled();
     await expect(page.getByRole('link', { name: 'Set up my model' })).toBeVisible();
   });

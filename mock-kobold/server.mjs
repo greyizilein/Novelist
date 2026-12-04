@@ -11,6 +11,7 @@ export function startMock({
   port = 5099,
   model = 'koboldcpp/Llama-3-Lumimaid-8B-v0.1.q4_k_m',
   delayMs = 25,
+  reply = REPLY,
 } = {}) {
   const started = Date.now();
   const seen = { prompts: [] };
@@ -60,10 +61,9 @@ export function startMock({
           'cache-control': 'no-store',
           connection: 'keep-alive',
         });
-        const words = REPLY.split(' ').slice(
-          0,
-          Math.max(1, Math.floor((payload.max_length ?? 60) / 2)),
-        );
+        const words = reply
+          .split(' ')
+          .slice(0, Math.max(1, Math.floor((payload.max_length ?? 60) / 2)));
         let i = 0;
         const timer = setInterval(() => {
           if (i >= words.length) {
