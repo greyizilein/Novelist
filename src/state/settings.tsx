@@ -9,6 +9,8 @@ export type SamplerChoice = Sampler & { preset: PresetId | 'custom' };
 
 interface Settings {
   theme: Theme;
+  /** Which look the saved theme choice was made under. A new look starts everyone on light once. */
+  look: number;
   /** The model chosen on the Start screen. */
   modelChoice: string;
   activePromptId: string;
@@ -30,7 +32,8 @@ interface SettingsApi extends Settings {
 
 const KEY = 'ow.settings';
 const DEFAULTS: Settings = {
-  theme: 'dark',
+  theme: 'light',
+  look: 2,
   modelChoice: DEFAULT_MODEL,
   activePromptId: 'storyteller',
   voiceSample: '',
@@ -43,7 +46,11 @@ function load(): Settings {
   try {
     const parsed = JSON.parse(raw) as Partial<Settings>;
     return {
-      theme: parsed.theme === 'light' || parsed.theme === 'system' ? parsed.theme : 'dark',
+      theme:
+        parsed.look === 2 && (parsed.theme === 'dark' || parsed.theme === 'system')
+          ? parsed.theme
+          : 'light',
+      look: 2,
       modelChoice: typeof parsed.modelChoice === 'string' ? parsed.modelChoice : DEFAULT_MODEL,
       activePromptId:
         typeof parsed.activePromptId === 'string' ? parsed.activePromptId : 'storyteller',

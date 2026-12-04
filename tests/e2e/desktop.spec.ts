@@ -71,7 +71,7 @@ test.describe('on a computer', () => {
     const view = await page.locator('.chat-view').boundingBox();
     expect(view!.width).toBeGreaterThan(700);
     expect(reply!.width).toBeLessThan(860);
-    const composer = await page.locator('.composer-in').boundingBox();
+    const composer = await page.locator('.frame').boundingBox();
     const side = await page.locator('.sidebar').boundingBox();
     expect(composer!.x).toBeGreaterThan(side!.x + side!.width); // the message box never slides under the sidebar
   });

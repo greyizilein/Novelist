@@ -192,7 +192,7 @@ test.describe('layout', () => {
     await page.goto(`/?s=${encodeURIComponent(mock.url)}`);
     await expect(page.getByLabel('Message')).toBeEnabled();
     await mock.close();
-    await expect(page.locator('main .substatus')).toContainText('Session ended', {
+    await expect(page.locator('.frame-model')).toContainText('Session ended', {
       timeout: 10_000,
     });
     await expect(page.getByLabel('Message')).toBeDisabled();

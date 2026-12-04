@@ -5,6 +5,7 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { dbReady } from './lib/appdb';
 import './styles/app.css';
+import './styles/theme.css';
 
 registerSW({ immediate: true });
 void dbReady;

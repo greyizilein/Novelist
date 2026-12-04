@@ -17,7 +17,7 @@ const test = base.extend<{ mock: Mock }>({
 async function connect(page: Page, url: string) {
   await page.goto(`/?s=${encodeURIComponent(url)}`);
   await expect(page.getByLabel('Message')).toBeEnabled();
-  await expect(page.locator('main .substatus')).toContainText('Lumimaid 8B');
+  await expect(page.locator('.frame-model')).toContainText('Lumimaid 8B');
 }
 
 async function say(page: Page, text: string) {
@@ -177,9 +177,10 @@ test.describe('the chat', () => {
     await connect(page, mock.url);
     await say(page, 'One.');
     await done(page);
-    await page.getByRole('link', { name: 'New chat' }).click();
+    const panel = await chatsPanel(page);
+    await panel.getByRole('link', { name: 'New chat' }).click();
     await expect(page.locator('.msg')).toHaveCount(0);
-    await expect(page.locator('.bar-title')).toHaveText('New chat');
+    await expect(page.getByRole('heading', { name: /on your mind lately/ })).toBeVisible();
   });
 });
 

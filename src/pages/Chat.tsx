@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatList } from '../components/ChatList';
 import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
+import { VoiceScreen } from '../components/VoiceScreen';
+import { canDictate } from '../lib/dictation';
+import { SamplerControls } from '../components/SamplerControls';
 import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { db } from '../lib/appdb';
@@ -99,6 +102,8 @@ function ChatView({ initial }: { initial: Draft | null }) {
   const [checkOverride, setCheckOverride] = useState<boolean | null>(null);
   const abort = useRef<AbortController | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const fileBox = useRef<HTMLInputElement>(null);
+  const [voice, setVoice] = useState(false);
 
   const prompt = prompts.find((p) => p.id === promptId) ?? BUILT_IN_PROMPTS[0]!;
   const live = session.status === 'on' && !!session.info && !!session.format;
@@ -280,6 +285,19 @@ function ChatView({ initial }: { initial: Draft | null }) {
 
   const stop = () => abort.current?.abort();
 
+  // A plain text file becomes the start of the message, so a draft can be pasted in without copying.
+  const attachFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (fileBox.current) fileBox.current.value = '';
+    if (file.size > 400_000) {
+      toast(msg.chat.fileTooBig);
+      return;
+    }
+    const text = await file.text();
+    setInput((v) => (v ? `${v}\n\n${text}` : text));
+    toast(msg.chat.attached(file.name));
+  };
+
   const regenerate = () => {
     if (!chatId || busy || last?.who !== 'ai') return;
     void generate(messages.slice(0, -1), '', chatId);
@@ -316,44 +334,46 @@ function ChatView({ initial }: { initial: Draft | null }) {
   };
 
   const kind = promptKind(promptId);
+  const statusText =
+    live && session.profile
+      ? msg.status.on(session.profile.name, session.speed)
+      : session.status === 'ended'
+        ? msg.status.ended
+        : session.status === 'connecting'
+          ? msg.status.connecting
+          : msg.status.none;
 
   return (
     <>
       <TopBar
         left={
-          <button
-            className="icon-btn only-mobile"
-            type="button"
-            aria-label={msg.chat.openChats}
-            onClick={() => setSheet('chats')}
-          >
-            <Icon name="menu" />
-          </button>
-        }
-        title={title || msg.chat.untitled}
-        subtitle={
-          <a className="substatus" href={live ? '#settings' : '#setup'}>
-            <span
-              className={`dot ${live ? 'ok' : session.status === 'connecting' ? 'warn' : session.status === 'ended' ? 'bad' : ''}`}
-            />
-            <span>
-              {live && session.profile
-                ? msg.status.on(session.profile.name, session.speed)
-                : session.status === 'ended'
-                  ? msg.status.ended
-                  : session.status === 'connecting'
-                    ? msg.status.connecting
-                    : msg.status.none}
-            </span>
+          <a className="round only-mobile" href="#settings" aria-label={msg.chat.settings}>
+            <Icon name="gear" />
           </a>
+        }
+        title={messages.length === 0 ? '' : title || msg.chat.untitled}
+        subtitle={
+          messages.length === 0 ? null : (
+            <a className="substatus" href={live ? '#settings' : '#setup'}>
+              <span
+                className={`dot ${live ? 'ok' : session.status === 'connecting' ? 'warn' : session.status === 'ended' ? 'bad' : ''}`}
+              />
+              <span>{statusText}</span>
+            </a>
+          )
         }
         right={
           <>
-            <a className="icon-btn only-mobile" href="#chat" aria-label={msg.chat.newChat}>
-              <Icon name="plus" />
-            </a>
             <button
-              className="icon-btn only-desktop"
+              className="round only-mobile"
+              type="button"
+              aria-label={msg.chat.openChats}
+              onClick={() => setSheet('chats')}
+            >
+              <Icon name="history" />
+            </button>
+            <button
+              className="round only-desktop"
               type="button"
               aria-label={msg.chat.exportChat}
               disabled={messages.length === 0}
@@ -361,21 +381,16 @@ function ChatView({ initial }: { initial: Draft | null }) {
             >
               <Icon name="download" />
             </button>
-            <GearLink />
           </>
         }
       />
 
       <section className="view gut chat-view">
         {!live && session.status === 'ended' && (
-          <div className="card" role="status">
-            <h2 style={{ fontSize: '1.1rem' }}>{msg.chat.endedTitle}</h2>
-            <p className="muted small">{msg.chat.endedBody}</p>
-            {session.error && (
-              <p className="small" style={{ color: 'var(--bad)' }}>
-                {session.error}
-              </p>
-            )}
+          <div className="notice bad" role="status">
+            <h2>{msg.chat.endedTitle}</h2>
+            <p>{msg.chat.endedBody}</p>
+            {session.error && <p className="err">{session.error}</p>}
             <div className="row">
               <button className="btn primary" type="button" onClick={() => void session.retry()}>
                 {msg.chat.retry}
@@ -387,9 +402,9 @@ function ChatView({ initial }: { initial: Draft | null }) {
           </div>
         )}
         {!live && session.status !== 'ended' && (
-          <div className="card">
-            <h2 style={{ fontSize: '1.1rem' }}>{msg.chat.offTitle}</h2>
-            <p className="muted small">{msg.chat.offBody}</p>
+          <div className="notice">
+            <h2>{msg.chat.offTitle}</h2>
+            <p>{msg.chat.offBody}</p>
             <div>
               <a className="btn primary" href="#setup">
                 {msg.chat.offCta}
@@ -401,19 +416,20 @@ function ChatView({ initial }: { initial: Draft | null }) {
         <div className="chat" role="log" aria-label={msg.chat.chats}>
           {messages.length === 0 && (
             <div className="chat-empty">
-              <button className="chip" type="button" onClick={() => setSheet('prompts')}>
-                {msg.chat.persona(prompt.name)}
-              </button>
-              <p className="muted">{msg.chat.emptyHint[kind]}</p>
+              <p className="greeting">{msg.chat.greeting}</p>
+              <h2 className="hero-title">{msg.chat.askTitle}</h2>
+              <p className="sr-only">{msg.chat.emptyHint[kind]}</p>
             </div>
           )}
           {messages.map((m, i) =>
             m.who === 'me' ? (
               <div className="msg me" key={i}>
+                <span className="who">{msg.chat.you}</span>
                 <p>{m.text}</p>
               </div>
             ) : (
               <div className="msg ai" key={i}>
+                <span className="who">{prompt.name}</span>
                 {m.text === '' ? (
                   <p className="muted thinking">
                     {waited > 1 ? msg.chat.thinkingFor(waited) : msg.chat.thinking}
@@ -487,40 +503,97 @@ function ChatView({ initial }: { initial: Draft | null }) {
       </section>
 
       <div className="composer gut">
-        <div className="composer-in">
-          <label htmlFor="message" style={{ position: 'absolute', left: -9999 }}>
-            {msg.chat.inputLabel}
-          </label>
-          <textarea
-            ref={box}
-            id="message"
-            className="input"
-            rows={1}
-            value={input}
-            disabled={!live}
-            placeholder={live ? msg.chat.placeholder : msg.chat.placeholderOff}
-            onChange={(e) => {
-              setInput(e.target.value);
-              e.target.style.height = 'auto';
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
-            }}
-            onKeyDown={onKey}
-          />
-          {busy ? (
-            <button className="send" type="button" onClick={stop} aria-label={msg.chat.stop}>
-              <Icon name="stop" size={20} />
-            </button>
-          ) : (
-            <button
-              className="send"
-              type="button"
-              onClick={send}
-              disabled={!live || !input.trim()}
-              aria-label={msg.chat.send}
-            >
-              <Icon name="send" size={20} />
-            </button>
-          )}
+        <div className="frame">
+          <div className="frame-top">
+            <span className="frame-model">
+              {live && session.profile ? (
+                <>
+                  <b>{session.profile.name}</b>
+                  {session.speed ? <span> {Math.round(session.speed)} tok/s</span> : null}
+                </>
+              ) : (
+                <b>{statusText}</b>
+              )}
+            </span>
+            <a className="frame-link" href={live ? '#setup/change' : '#setup'}>
+              {live ? msg.chat.switchModel : msg.chat.connect}
+            </a>
+          </div>
+          <div className="frame-in">
+            <label htmlFor="message" className="sr-only">
+              {msg.chat.inputLabel}
+            </label>
+            <textarea
+              ref={box}
+              id="message"
+              className="input"
+              rows={1}
+              value={input}
+              disabled={!live}
+              placeholder={live ? msg.chat.placeholder : msg.chat.placeholderOff}
+              onChange={(e) => {
+                setInput(e.target.value);
+                e.target.style.height = 'auto';
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
+              }}
+              onKeyDown={onKey}
+            />
+            <div className="frame-tools">
+              <button
+                className="tool"
+                type="button"
+                aria-label={msg.chat.persona(prompt.name)}
+                title={msg.chat.persona(prompt.name)}
+                onClick={() => setSheet('prompts')}
+              >
+                <Icon name="plus" size={20} />
+              </button>
+              <button
+                className="tool"
+                type="button"
+                aria-label={msg.chat.attach}
+                title={msg.chat.attach}
+                onClick={() => fileBox.current?.click()}
+              >
+                <Icon name="clip" size={20} />
+              </button>
+              <input
+                ref={fileBox}
+                type="file"
+                accept=".txt,.md,text/plain,text/markdown"
+                hidden
+                onChange={(e) => void attachFile(e.target.files?.[0])}
+              />
+              {canDictate() && (
+                <button
+                  className="tool"
+                  type="button"
+                  aria-label={msg.chat.dictate}
+                  title={msg.chat.dictate}
+                  disabled={!live}
+                  onClick={() => setVoice(true)}
+                >
+                  <Icon name="mic" size={20} />
+                </button>
+              )}
+              <span className="grow" />
+              {busy ? (
+                <button className="send" type="button" onClick={stop} aria-label={msg.chat.stop}>
+                  <Icon name="stop" size={18} />
+                </button>
+              ) : (
+                <button
+                  className="send"
+                  type="button"
+                  onClick={send}
+                  disabled={!live || !input.trim()}
+                  aria-label={msg.chat.send}
+                >
+                  <Icon name="spark" size={20} />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
         <p className="kbd-hint">
           {msg.chat.keys}
@@ -529,6 +602,39 @@ function ChatView({ initial }: { initial: Draft | null }) {
           )}
         </p>
       </div>
+
+      {voice && (
+        <VoiceScreen
+          onDone={(t) => {
+            setVoice(false);
+            if (t) setInput((v) => (v ? `${v} ${t}` : t));
+          }}
+          onCancel={() => setVoice(false)}
+        />
+      )}
+
+      <aside className="params" aria-label={msg.chat.params}>
+        <h2>{msg.chat.params}</h2>
+        <div className="field">
+          <label htmlFor="dock-prompt">{msg.chat.promptLabel}</label>
+          <select
+            id="dock-prompt"
+            className="input"
+            value={promptId}
+            onChange={(e) => {
+              const p = prompts.find((x) => x.id === e.target.value);
+              if (p) choosePrompt(p.id, p.name);
+            }}
+          >
+            {sortPrompts(prompts).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <SamplerControls model={session.profile?.name ?? 'default'} idPrefix="dock" />
+      </aside>
 
       <Sheet
         open={sheet === 'chats'}
