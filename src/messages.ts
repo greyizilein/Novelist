@@ -64,6 +64,12 @@ export const msg = {
       'Two old friends meet after ten years',
       'The last bus out of the city',
     ],
+    emptyTitle: {
+      storyteller: 'What are we writing today?',
+      humaniser: 'What needs a human voice?',
+      assistant: 'What can I help with?',
+      other: 'What is on your mind?',
+    },
     params: 'Model settings',
     promptLabel: 'Prompt',
     emptyHint: {

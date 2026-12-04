@@ -398,6 +398,7 @@ function ChatView({ initial }: { initial: Draft | null }) {
         <div className="chat" role="log" aria-label={msg.chat.chats}>
           {messages.length === 0 && (
             <div className="chat-empty">
+              <h2 className="hero-title">{msg.chat.emptyTitle[kind]}</h2>
               <button className="chip" type="button" onClick={() => setSheet('prompts')}>
                 {msg.chat.persona(prompt.name)}
               </button>
