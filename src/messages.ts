@@ -59,6 +59,13 @@ export const msg = {
     pickPrompt: 'Choose a prompt',
     inUse: 'In use',
     close: 'Close',
+    starters: [
+      'A heist that goes wrong in a busy market',
+      'Two old friends meet after ten years',
+      'The last bus out of the city',
+    ],
+    params: 'Model settings',
+    promptLabel: 'Prompt',
     emptyHint: {
       storyteller: 'Give me an idea, a scene or a few lines, and I will write the story.',
       humaniser: 'Paste the text you want rewritten, and I will make it sound human.',

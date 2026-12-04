@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatList } from '../components/ChatList';
 import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
+import { SamplerControls } from '../components/SamplerControls';
 import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { db } from '../lib/appdb';
@@ -368,14 +369,10 @@ function ChatView({ initial }: { initial: Draft | null }) {
 
       <section className="view gut chat-view">
         {!live && session.status === 'ended' && (
-          <div className="card" role="status">
-            <h2 style={{ fontSize: '1.1rem' }}>{msg.chat.endedTitle}</h2>
-            <p className="muted small">{msg.chat.endedBody}</p>
-            {session.error && (
-              <p className="small" style={{ color: 'var(--bad)' }}>
-                {session.error}
-              </p>
-            )}
+          <div className="notice bad" role="status">
+            <h2>{msg.chat.endedTitle}</h2>
+            <p>{msg.chat.endedBody}</p>
+            {session.error && <p className="err">{session.error}</p>}
             <div className="row">
               <button className="btn primary" type="button" onClick={() => void session.retry()}>
                 {msg.chat.retry}
@@ -387,9 +384,9 @@ function ChatView({ initial }: { initial: Draft | null }) {
           </div>
         )}
         {!live && session.status !== 'ended' && (
-          <div className="card">
-            <h2 style={{ fontSize: '1.1rem' }}>{msg.chat.offTitle}</h2>
-            <p className="muted small">{msg.chat.offBody}</p>
+          <div className="notice">
+            <h2>{msg.chat.offTitle}</h2>
+            <p>{msg.chat.offBody}</p>
             <div>
               <a className="btn primary" href="#setup">
                 {msg.chat.offCta}
@@ -405,15 +402,34 @@ function ChatView({ initial }: { initial: Draft | null }) {
                 {msg.chat.persona(prompt.name)}
               </button>
               <p className="muted">{msg.chat.emptyHint[kind]}</p>
+              {kind === 'storyteller' && (
+                <div className="starters">
+                  {msg.chat.starters.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className="starter"
+                      onClick={() => {
+                        setInput(t);
+                        box.current?.focus();
+                      }}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {messages.map((m, i) =>
             m.who === 'me' ? (
               <div className="msg me" key={i}>
+                <span className="who">{msg.chat.you}</span>
                 <p>{m.text}</p>
               </div>
             ) : (
               <div className="msg ai" key={i}>
+                <span className="who">{prompt.name}</span>
                 {m.text === '' ? (
                   <p className="muted thinking">
                     {waited > 1 ? msg.chat.thinkingFor(waited) : msg.chat.thinking}
@@ -529,6 +545,29 @@ function ChatView({ initial }: { initial: Draft | null }) {
           )}
         </p>
       </div>
+
+      <aside className="params" aria-label={msg.chat.params}>
+        <h2>{msg.chat.params}</h2>
+        <div className="field">
+          <label htmlFor="dock-prompt">{msg.chat.promptLabel}</label>
+          <select
+            id="dock-prompt"
+            className="input"
+            value={promptId}
+            onChange={(e) => {
+              const p = prompts.find((x) => x.id === e.target.value);
+              if (p) choosePrompt(p.id, p.name);
+            }}
+          >
+            {sortPrompts(prompts).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <SamplerControls model={session.profile?.name ?? 'default'} idPrefix="dock" />
+      </aside>
 
       <Sheet
         open={sheet === 'chats'}

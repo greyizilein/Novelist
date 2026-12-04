@@ -1,0 +1,333 @@
+/* Workbench look: neutral graphite, one teal accent, small corners, compact controls.
+   Loaded after app.css so it sets the final colours, corners and chat layout. */
+:root {
+  --bg: #0d0d0f;
+  --surface: #131316;
+  --surface-2: #1a1a1e;
+  --line: #26262b;
+  --fg: #ececef;
+  --fg-2: #a1a1aa;
+  --fg-3: #8b8b95;
+  --accent: #3dd6b0;
+  --accent-ink: #04201a;
+  --accent-soft: rgba(61, 214, 176, 0.12);
+  --r: 10px;
+  --r-sm: 8px;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --bg: #f6f6f7;
+    --surface: #ffffff;
+    --surface-2: #eeeef0;
+    --line: #dcdce0;
+    --fg: #17171a;
+    --fg-2: #52525b;
+    --fg-3: #62626c;
+    --accent: #0b7a62;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(11, 122, 98, 0.1);
+  }
+}
+:root[data-theme='light'] {
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-2: #eeeef0;
+  --line: #dcdce0;
+  --fg: #17171a;
+  --fg-2: #52525b;
+  --fg-3: #62626c;
+  --accent: #0b7a62;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(11, 122, 98, 0.1);
+}
+
+h1,
+h2,
+h3,
+.bar-title,
+.sidebar .brand,
+.mark {
+  font-family: var(--ui);
+  letter-spacing: -0.01em;
+}
+.btn {
+  min-height: 40px;
+  border-radius: 8px;
+  font-weight: 550;
+  font-size: 0.9375rem;
+  padding: 0 14px;
+}
+.btn.sm {
+  min-height: 36px;
+}
+.chip {
+  border-radius: 8px;
+}
+.seg,
+.seg button {
+  border-radius: 8px;
+}
+.icon-btn {
+  border-radius: 8px;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--surface);
+}
+.sidebar .brand {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.sidebar .item {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.sidebar .item h3 {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.sidebar .row-item[aria-current='true'] {
+  background: var(--surface-2);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.sidebar .stack > .btn.primary {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--line);
+  justify-content: flex-start;
+}
+.sidebar .stack > .btn.primary::before {
+  content: '+';
+  color: var(--accent);
+  font-size: 1.2rem;
+  line-height: 1;
+  margin-right: 4px;
+}
+.sidebar .stack > .btn.primary:hover {
+  background: var(--surface-2);
+}
+
+/* Top bar */
+.top {
+  background: var(--bg);
+}
+.bar-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.substatus {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+/* Notices instead of big cards */
+.notice {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.notice.bad {
+  border-left-color: var(--bad);
+}
+.notice h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.notice p {
+  color: var(--fg-2);
+  font-size: 0.9375rem;
+}
+.notice .err {
+  color: var(--bad);
+}
+.notice .row {
+  margin-top: 4px;
+}
+
+/* Messages: labelled rows, not bubbles */
+.chat {
+  gap: 28px;
+}
+.msg {
+  gap: 6px;
+}
+.msg .who {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--fg-3);
+}
+.msg.me {
+  align-self: stretch;
+  max-width: 100%;
+}
+.msg.me > p {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.msg.ai .md {
+  font-family: var(--ui);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.msg.ai .md > p {
+  white-space: pre-wrap;
+}
+.msg.ai .md > p {
+  font-size: inherit;
+}
+.msg.ai .acts .btn.ghost {
+  color: var(--fg-2);
+}
+@media (min-width: 960px) {
+  .msg.ai .md {
+    max-width: 72ch;
+  }
+}
+
+/* Empty chat */
+.chat-empty {
+  font-family: var(--ui);
+  font-size: 1rem;
+  padding: 64px 8px 24px;
+  gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+}
+.chat-empty .chip {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.chat-empty .muted {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.starters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  width: 100%;
+  max-width: 520px;
+}
+.starter {
+  text-align: left;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  color: var(--fg-2);
+  font-size: 0.9375rem;
+}
+.starter:hover {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+/* Composer as one box */
+.composer {
+  border-top: 0;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+}
+.composer-in {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  align-items: flex-end;
+}
+.composer-in:focus-within {
+  border-color: var(--accent);
+}
+.composer .input {
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  box-shadow: none;
+  outline: none;
+}
+.composer .send {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+.kbd-hint {
+  font-family: var(--mono);
+}
+
+/* Docked settings on wide screens */
+.params {
+  display: none;
+}
+@media (min-width: 1320px) {
+  .shell[data-route='chat'] main {
+    padding-right: 300px;
+  }
+  .shell[data-route='chat'] .composer {
+    right: 300px;
+  }
+  .params {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 300px;
+    padding: 20px 16px;
+    overflow-y: auto;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    z-index: 22;
+  }
+  .params h2 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .params .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .params label {
+    font-size: 0.875rem;
+    color: var(--fg-2);
+  }
+  .params .hint {
+    display: none;
+  }
+}
+
+body {
+  margin: 0;
+}
+.slider {
+  gap: 2px;
+}
+.slider input[type='range'] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.params .stack {
+  gap: 14px !important;
+}
+.params select.input {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
