@@ -30,18 +30,31 @@ export function Setup({ changing }: { changing: boolean }) {
   // Someone who has been through it once lands on the last step: just tap Open Colab.
   const [index, setIndex] = useState(() => (!changing && onboarded ? STEPS - 1 : 0));
   const track = useRef<HTMLDivElement>(null);
-  const moving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Where a gliding slide is headed. While it is on its way the scroll position says nothing about the step.
+  const target = useRef<number | null>(null);
+  const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const go = useCallback((i: number) => {
     const el = track.current;
     if (!el) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // While the slide is gliding, ignore the scroll position so the dots do not flicker back.
-    clearTimeout(moving.current);
-    moving.current = setTimeout(() => (moving.current = undefined), 700);
+    target.current = i * el.clientWidth;
+    clearTimeout(release.current);
+    release.current = setTimeout(() => (target.current = null), 1500);
     el.scrollTo({ left: i * el.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
     setIndex(i);
   }, []);
+
+  // Left and Right arrow keys move between the steps.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      if (e.key === 'ArrowRight' && index < STEPS - 1) go(index + 1);
+      if (e.key === 'ArrowLeft' && index > 0) go(index - 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [index, go]);
 
   // Open on the right slide without animating.
   useEffect(() => {
@@ -53,7 +66,11 @@ export function Setup({ changing }: { changing: boolean }) {
 
   const onScroll = () => {
     const el = track.current;
-    if (!el || el.clientWidth === 0 || moving.current) return;
+    if (!el || el.clientWidth === 0) return;
+    if (target.current !== null) {
+      if (Math.abs(el.scrollLeft - target.current) > 2) return; // still gliding
+      target.current = null;
+    }
     const i = Math.round(el.scrollLeft / el.clientWidth);
     if (i !== index) setIndex(i);
   };
@@ -117,7 +134,7 @@ export function Setup({ changing }: { changing: boolean }) {
           </Slide>
 
           <Slide n={2} index={index} title={msg.start.stepModel} lead={msg.start.slide2Lead}>
-            <div className="stack" role="group" aria-label={msg.start.stepModel} style={{ gap: 8 }}>
+            <div className="stack opt-grid" role="group" aria-label={msg.start.stepModel}>
               {MODEL_CHOICES.map((m) => (
                 <button
                   key={m.id}

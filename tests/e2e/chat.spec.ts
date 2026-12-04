@@ -17,7 +17,7 @@ const test = base.extend<{ mock: Mock }>({
 async function connect(page: Page, url: string) {
   await page.goto(`/?s=${encodeURIComponent(url)}`);
   await expect(page.getByLabel('Message')).toBeEnabled();
-  await expect(page.locator('.substatus')).toContainText('Lumimaid 8B');
+  await expect(page.locator('main .substatus')).toContainText('Lumimaid 8B');
 }
 
 async function say(page: Page, text: string) {
@@ -32,6 +32,13 @@ function lastRequest(mock: Mock) {
     max_length: number;
     max_context_length: number;
   };
+}
+
+/** Where the saved chats are: the sidebar on a computer, the drawer behind the menu button on a phone. */
+async function chatsPanel(page: Page) {
+  if (await page.locator('.sidebar').isVisible()) return page.locator('.sidebar');
+  await page.getByRole('button', { name: 'Your chats' }).click();
+  return page.getByRole('dialog', { name: 'Chats' });
 }
 
 const done = (page: Page) =>
@@ -153,19 +160,17 @@ test.describe('the chat', () => {
     await done(page);
     await page.reload();
     await expect(page.locator('.msg.me')).toContainText('The salt road.');
-    await expect(page.locator('.msg.ai p')).toContainText('A single line of footprints');
+    await expect(page.locator('.msg.ai > p')).toContainText('A single line of footprints');
 
-    await page.getByRole('button', { name: 'Your chats' }).click();
-    await expect(
-      page.getByRole('dialog').getByRole('heading', { name: 'The salt road.' }),
-    ).toBeVisible();
-    await page.getByRole('dialog').getByRole('link', { name: 'New chat' }).click();
+    let panel = await chatsPanel(page);
+    await expect(panel.getByRole('heading', { name: 'The salt road.' })).toBeVisible();
+    await panel.getByRole('link', { name: 'New chat' }).click();
     await expect(page.locator('.msg')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Your chats' }).click();
-    await page.getByRole('button', { name: 'Delete The salt road.' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(page.getByText('No chats yet')).toBeVisible();
+    panel = await chatsPanel(page);
+    await panel.getByRole('button', { name: 'Delete The salt road.' }).click();
+    await panel.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(panel.getByText('No chats yet')).toBeVisible();
   });
 
   test('the New chat button starts a fresh chat', async ({ page, mock }) => {
@@ -208,7 +213,7 @@ test.describe('the gear: settings', () => {
     await connect(page, mock.url);
     await page.goto('/#settings');
     await page.getByRole('button', { name: 'Disconnect' }).click();
-    await expect(page.getByText('Not connected').first()).toBeVisible();
+    await expect(page.locator('main').getByText('Not connected').first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Set up my model' })).toBeVisible();
   });
 
@@ -281,16 +286,14 @@ test.describe('the gear: settings', () => {
     await page.getByRole('button', { name: 'Delete everything on this device' }).click();
     await page.getByRole('button', { name: 'Delete everything', exact: true }).click();
     await page.goto('/#chat');
-    await page.getByRole('button', { name: 'Your chats' }).click();
-    await expect(page.getByText('No chats yet')).toBeVisible();
+    const empty = await chatsPanel(page);
+    await expect(empty.getByText('No chats yet')).toBeVisible();
     await page.goto('/#settings');
     await page.locator('input[type=file]').setInputFiles(path);
     await expect(page.getByText(/Imported 1 chats/)).toBeVisible();
     await page.goto('/#chat');
-    await page.getByRole('button', { name: 'Your chats' }).click();
-    await expect(
-      page.getByRole('dialog').getByRole('heading', { name: 'A line worth keeping.' }),
-    ).toBeVisible();
+    const restored = await chatsPanel(page);
+    await expect(restored.getByRole('heading', { name: 'A line worth keeping.' })).toBeVisible();
   });
 
   test('importing the wrong file explains and changes nothing', async ({ page }) => {

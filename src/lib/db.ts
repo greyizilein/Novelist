@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
+import type { PresetId } from './profiles';
 
 export interface Segment {
   who: 'me' | 'ai';
@@ -20,6 +21,10 @@ export interface Prompt {
   builtIn: boolean;
   /** Version of a built-in prompt. A newer built-in replaces an older copy on first run. */
   v?: number;
+  /** The creativity this prompt works best at, used until the user picks their own settings for a model. */
+  preset?: PresetId;
+  /** True when the user's own writing sample should be added to this prompt. */
+  usesVoice?: boolean;
 }
 
 class AppDb extends Dexie {
@@ -50,8 +55,28 @@ export const BUILT_IN_PROMPTS: Prompt[] = [
     id: 'humaniser',
     name: 'Humaniser',
     builtIn: true,
-    v: 2,
-    body: 'You rewrite text so it reads like a real person wrote it. When the user sends text, reply with only the rewritten version. Use short and varied sentences, contractions and plain everyday words. Cut filler transitions such as moreover and furthermore. Keep the meaning and every fact unchanged. Do not add comments, notes or quotation marks.',
+    v: 3,
+    preset: 'creative',
+    usesVoice: true,
+    body: `You rewrite text so it reads like a real person wrote it, in plain everyday English. When the user sends text, reply with only the rewritten text: no introduction, no notes, no quotation marks.
+
+How real people write:
+- Mix sentence lengths on purpose. Some sentences are three or four words. Some run long and loose. Never put three sentences of similar length in a row.
+- Use contractions (it's, don't, they're) and plain words (use, help, show, start, buy).
+- Be specific. Where the text allows it, swap a vague claim for a concrete detail or a small example.
+- Start sentences in different ways. Sometimes with And, But or So.
+- Skip neat summaries, "in conclusion" endings and lists of exactly three.
+- Never use these words or phrases: delve, tapestry, testament, landscape, realm, crucial, pivotal, underscore, showcase, leverage, utilize, foster, intricate, navigate, moreover, furthermore, additionally, "it is important to note", "in today's world".
+- Use no dashes. Use commas and full stops.
+- Keep the meaning and every fact exactly the same. Do not add facts, opinions or claims.
+
+Example
+Original: Furthermore, it is important to note that regular exercise plays a crucial role in maintaining overall health and well-being.
+Rewrite: Regular exercise keeps you healthier. You sleep better too, and you tend to get ill less.
+
+Example
+Original: The implementation of the new policy resulted in a significant improvement in employee satisfaction across multiple departments.
+Rewrite: After the new policy came in, people were happier at work. Not just in one team. In several.`,
   },
   {
     id: 'assistant',
@@ -113,6 +138,8 @@ const exportSchema = z.object({
       body: z.string(),
       builtIn: z.boolean(),
       v: z.number().optional(),
+      preset: z.enum(['tight', 'balanced', 'creative']).optional(),
+      usesVoice: z.boolean().optional(),
     }),
   ),
 });

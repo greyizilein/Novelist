@@ -22,6 +22,18 @@ export function manuscriptText(segments: Segment[]): string {
     .join('\n\n');
 }
 
+/** Adds the user's own writing to an instruction, so the model copies their voice instead of its own. */
+export function systemWithVoice(system: string, sample: string): string {
+  const text = sample.trim();
+  if (!text) return system;
+  return `${system}
+
+Here is a sample of the user's own writing. Match its rhythm, word choices, punctuation and habits as closely as you can. Never copy its sentences.
+"""
+${text}
+"""`;
+}
+
 export interface ChatInput {
   format: FormatId;
   /** The instruction for the model (the chosen prompt). */

@@ -3,6 +3,7 @@ import {
   buildChatRequest,
   estimateTokens,
   manuscriptText,
+  systemWithVoice,
   trimToBudget,
 } from '../../src/lib/generate';
 import { PRESETS } from '../../src/lib/profiles';
@@ -104,5 +105,17 @@ describe('buildChatRequest', () => {
 
   it('joins manuscript paragraphs and skips empty ones', () => {
     expect(manuscriptText([me(' a '), ai(''), ai('b')])).toBe('a\n\nb');
+  });
+});
+
+describe('systemWithVoice', () => {
+  it('adds the user’s own writing to the instruction', () => {
+    const out = systemWithVoice('Rewrite it.', '  I walk to work most days.  ');
+    expect(out.startsWith('Rewrite it.')).toBe(true);
+    expect(out).toContain('I walk to work most days.');
+    expect(out).toContain('Never copy its sentences.');
+  });
+  it('leaves the instruction alone when there is no sample', () => {
+    expect(systemWithVoice('Rewrite it.', '   ')).toBe('Rewrite it.');
   });
 });

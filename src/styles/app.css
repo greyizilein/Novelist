@@ -676,15 +676,6 @@ pre.code {
 }
 
 @media (min-width: 880px) {
-  .shell:not([data-route='welcome']) {
-    padding-left: 232px;
-  }
-  .shell:not([data-route='welcome']) #markLink {
-    visibility: hidden;
-  }
-  .composer {
-    left: 232px;
-  }
   .sheet {
     inset: 0 0 0 auto;
     width: 400px;
@@ -896,12 +887,6 @@ details.more[open] summary {
   width: 22px;
   background: var(--accent);
 }
-@media (min-width: 880px) {
-  .pager-bar {
-    left: 232px;
-    bottom: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .dots i {
     transition: none;
@@ -967,7 +952,7 @@ details.more[open] summary {
   gap: 4px;
   max-width: 100%;
 }
-.msg p {
+.msg > p {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -976,13 +961,13 @@ details.more[open] summary {
   align-self: flex-end;
   max-width: 85%;
 }
-.msg.me p {
+.msg.me > p {
   background: var(--accent-soft);
   border: 1px solid var(--line);
   border-radius: 18px 18px 4px 18px;
   padding: 10px 14px;
 }
-.msg.ai p {
+.msg.ai > p {
   font-family: var(--serif);
   font-size: 1.1rem;
   line-height: 1.7;
@@ -1044,4 +1029,204 @@ details.more[open] summary {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
+}
+
+/* style check under a reply */
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 14px 16px;
+  font-family: var(--ui);
+}
+.check-score {
+  margin: 0;
+  font-weight: 600;
+}
+.check-score.low {
+  color: var(--ok);
+}
+.check-score.medium {
+  color: var(--warn);
+}
+.check-score.high {
+  color: var(--bad);
+}
+.check-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--fg-2);
+}
+
+/* ---- a computer: permanent sidebar, wider column, two-column settings ---- */
+.sidebar {
+  display: none;
+}
+.only-desktop {
+  display: none;
+}
+.kbd-hint {
+  display: none;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.opt-grid {
+  gap: 8px;
+}
+.shell[data-route='setup'] .view {
+  max-width: 720px;
+}
+
+@media (min-width: 760px) {
+  .opt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 960px) {
+  .only-mobile {
+    display: none !important;
+  }
+  .only-desktop {
+    display: inline-flex;
+  }
+
+  .shell[data-sidebar='true'] {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+    min-height: 100vh;
+  }
+  .shell[data-sidebar='true'] main {
+    min-width: 0;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 20px 14px 16px;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .sidebar .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--fg);
+    text-decoration: none;
+    padding: 0 6px;
+  }
+  .sidebar-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .sidebar .list {
+    border: 0;
+    background: none;
+    border-radius: 0;
+  }
+  .sidebar .item {
+    border-radius: var(--r-sm);
+    border-bottom: 0;
+    min-height: 56px;
+    padding: 10px 12px;
+  }
+  .sidebar .item h3 {
+    font-family: var(--ui);
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+  .sidebar-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+
+  .shell[data-sidebar='true'] .composer {
+    left: 300px;
+    padding-top: 12px;
+  }
+  .shell[data-sidebar='true'] .composer-in {
+    max-width: 820px;
+  }
+  .shell[data-sidebar='true'] .view {
+    max-width: 860px;
+    padding-block: 28px 190px;
+  }
+  .chat-view {
+    padding-bottom: 190px;
+  }
+  .msg.ai > p {
+    max-width: 72ch;
+    font-size: 1.15rem;
+  }
+  .msg.me {
+    max-width: 70%;
+  }
+  .kbd-hint {
+    display: block;
+    text-align: center;
+    margin: 8px auto 0;
+    max-width: 820px;
+    font-size: 0.75rem;
+    color: var(--fg-3);
+  }
+  .pager-bar {
+    bottom: 0;
+  }
+  .bar {
+    max-width: 1100px;
+  }
+  .toast {
+    bottom: 110px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .shell[data-sidebar='true'] .view.settings {
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .view.settings > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* on a computer the delete buttons in the sidebar stay out of the way until you point at a chat */
+@media (min-width: 960px) and (hover: hover) {
+  .sidebar .row-item > .btn,
+  .sidebar .row-item > .row {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .sidebar .row-item:hover > .btn,
+  .sidebar .row-item:hover > .row,
+  .sidebar .row-item:focus-within > .btn,
+  .sidebar .row-item:focus-within > .row {
+    opacity: 1;
+  }
 }

@@ -27,6 +27,21 @@ export const msg = {
     regenerate: 'Regenerate',
     continue: 'Continue',
     you: 'You',
+    exportChat: 'Export this chat',
+    exportedChat: 'Chat saved as a text file',
+    keys: 'Enter to send · Shift+Enter for a new line · Ctrl+K new chat · Esc to stop',
+    check: 'Style check',
+    checkOpen: 'Style check',
+    checkClose: 'Hide check',
+    checkScore: (n: number, level: string) => `AI tells: ${n} of 100, ${level}`,
+    checkLevels: { low: 'low', medium: 'medium', high: 'high' },
+    checkClean: 'No obvious tells found.',
+    checkNote:
+      'A guide for editing, not a detector. Real detectors differ and change, so no tool can promise a result. Your own edits and your own voice help most.',
+    cleanUp: 'Clean up now',
+    cleanedUp: (n: number) => `Fixed ${n} ${n === 1 ? 'thing' : 'things'}`,
+    nothingToClean: 'Nothing to clean up automatically',
+    fixWithModel: 'Fix with the model',
     persona: (name: string) => `Prompt: ${name}`,
     pickPrompt: 'Choose a prompt',
     inUse: 'In use',
@@ -101,6 +116,17 @@ export const msg = {
       'Free Colab sessions can end after 30 to 90 minutes without activity. Your chats stay on this device.',
     keepOpenNote:
       'Keep the Colab tab open while you write. On a phone, switching apps can put that tab to sleep and Colab may stop. Split-screen with Colab on one half works, or run Colab on another device.',
+  },
+
+  voice: {
+    heading: 'Your writing',
+    lead: 'Paste a few paragraphs you wrote yourself, 200 to 500 words is plenty. The Humaniser copies your rhythm and word choices instead of the model’s. It stays on this device.',
+    label: 'A sample of your own writing',
+    placeholder: 'Paste something you wrote, in your own words.',
+    words: (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'word' : 'words'}`,
+    short: 'A little more would help. Aim for 200 words or more.',
+    saved: 'Saved on this device',
+    clear: 'Clear',
   },
 
   prompts: {

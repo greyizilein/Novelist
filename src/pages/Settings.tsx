@@ -24,9 +24,10 @@ export function Settings() {
         }
         title={msg.settings.heading}
       />
-      <section className="view gut">
+      <section className="view gut settings">
         <Connection />
         <PromptsSection />
+        <Voice />
         <ModelSettings />
         <Look />
         <YourData />
@@ -111,6 +112,54 @@ function Connection() {
         )}
       </div>
       {on && <p className="muted small">{msg.settings.saveHours}</p>}
+    </div>
+  );
+}
+
+function Voice() {
+  const { voiceSample, setVoiceSample } = useSettings();
+  const toast = useToast();
+  const [text, setText] = useState(voiceSample);
+  const count = text.trim() ? text.trim().split(/\s+/).length : 0;
+  return (
+    <div className="card">
+      <h2 style={{ fontSize: '1.1rem' }}>{msg.voice.heading}</h2>
+      <p className="muted small">{msg.voice.lead}</p>
+      <div className="field">
+        <label htmlFor="voice">{msg.voice.label}</label>
+        <textarea
+          id="voice"
+          className="input"
+          style={{ minHeight: 160 }}
+          placeholder={msg.voice.placeholder}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => {
+            if (text !== voiceSample) {
+              setVoiceSample(text);
+              toast(msg.voice.saved);
+            }
+          }}
+        />
+      </div>
+      <p className="hint">
+        {msg.voice.words(count)}
+        {count > 0 && count < 120 ? ` · ${msg.voice.short}` : ''}
+      </p>
+      {text && (
+        <div>
+          <button
+            className="btn sm ghost"
+            type="button"
+            onClick={() => {
+              setText('');
+              setVoiceSample('');
+            }}
+          >
+            {msg.voice.clear}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

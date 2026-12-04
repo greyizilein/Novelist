@@ -4,6 +4,7 @@ const PATHS = {
   session: 'M3.5 10a12 12 0 0 1 17 0M7 13.5a7 7 0 0 1 10 0M12 18h.01',
   settings:
     'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   menu: 'M4 7h16M4 12h16M4 17h16',
   plus: 'M12 5v14M5 12h14',
   send: 'M12 19V5M5 12l7-7 7 7',
