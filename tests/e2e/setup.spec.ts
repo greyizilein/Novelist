@@ -19,6 +19,7 @@ async function arrived(page: Page, step: number) {
 
 /** Taps Next until the given step (1 to 4) is showing, from wherever the steps are now. */
 async function toStep(page: Page, step: number) {
+  await page.locator('.dots i').first().waitFor(); // the setup screen loads on demand
   const current = async () =>
     page
       .locator('.dots i')

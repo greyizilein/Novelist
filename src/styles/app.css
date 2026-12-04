@@ -1,9 +1,24 @@
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: 'Literata';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('@fontsource-variable/literata/files/literata-latin-wght-normal.woff2') format('woff2');
+}
 @import 'tailwindcss/theme' layer(theme);
 @import 'tailwindcss/utilities' layer(utilities);
 
 /* Layout concept: a night desk. One calm reading column, a sidebar on wide screens, the manuscript always the brightest thing on screen.
    Colour: slate ink ground, warm paper text, one "blue pencil" accent used only for actions and for marking the model's words.
-   Type: Literata for the manuscript and headings, Hanken Grotesk for controls, JetBrains Mono for speeds and sizes. */
+   Type: Literata for the manuscript and headings, Hanken Grotesk for controls, the system monospace for speeds and sizes. */
 :root {
   --bg: #101317;
   --surface: #171b20;
@@ -21,7 +36,7 @@
   --scrim: rgba(5, 7, 9, 0.62);
   --serif: 'Literata', Georgia, 'Times New Roman', serif;
   --ui: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --r: 14px;
   --r-sm: 10px;
   color-scheme: dark;
@@ -123,9 +138,7 @@ button {
   font-size: 0.875rem;
 }
 .eyebrow {
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--fg-3);
   font-weight: 600;
 }
@@ -185,7 +198,7 @@ body::before {
   background: var(--surface);
   border-radius: 999px;
   padding: 6px 12px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--fg-2);
   min-height: 36px;
   max-width: 62vw;
@@ -404,14 +417,14 @@ textarea.input {
   background: var(--surface-2);
 }
 .item .meta {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--fg-3);
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 .tag {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 1px 8px;
@@ -480,7 +493,7 @@ textarea.input {
 }
 .stat {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--fg-3);
   margin-left: auto;
   font-variant-numeric: tabular-nums;
@@ -555,7 +568,7 @@ input[type='range'] {
   background: none;
 }
 .hint {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--fg-3);
 }
 
@@ -640,7 +653,7 @@ pre.code {
   border-radius: var(--r-sm);
   padding: 14px;
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
   overflow-x: auto;
   color: var(--fg-2);
@@ -771,7 +784,7 @@ pre.code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 500 0.8rem var(--mono);
+  font: 500 0.8125rem var(--mono);
   color: var(--accent);
   flex: none;
 }
@@ -918,7 +931,7 @@ details.more[open] summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   color: var(--fg-2);
   text-decoration: none;
   min-width: 0;
@@ -1189,7 +1202,7 @@ details.more[open] summary {
     text-align: center;
     margin: 8px auto 0;
     max-width: 820px;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--fg-3);
   }
   .pager-bar {
@@ -1228,5 +1241,105 @@ details.more[open] summary {
   .sidebar .row-item:focus-within > .btn,
   .sidebar .row-item:focus-within > .row {
     opacity: 1;
+  }
+}
+
+/* Replies as readable text */
+.md > * + * {
+  margin-top: 12px;
+}
+.md h2,
+.md h3 {
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.md ul,
+.md ol {
+  padding-left: 24px;
+}
+.md code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.codeblock {
+  position: relative;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.3));
+  border-radius: 12px;
+  overflow: hidden;
+}
+.codeblock pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-size: 0.9rem;
+}
+.codeblock pre code {
+  background: none;
+  padding: 0;
+}
+.codeblock .btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.thinking {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking {
+    animation: none;
+  }
+}
+.banner {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--surface-2, rgba(127, 127, 127, 0.15));
+  font-size: 0.9rem;
+}
+
+/* Small, quick movement on hover and press. Off when the person asks for less motion. */
+.btn,
+.chip,
+.send,
+.icon-btn {
+  transition:
+    transform 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+@media (hover: hover) {
+  .btn:not(:disabled):hover,
+  .chip:hover {
+    transform: translateY(-1px);
+  }
+}
+.btn:not(:disabled):active,
+.chip:active,
+.send:not(:disabled):active,
+.icon-btn:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .chip,
+  .send,
+  .icon-btn {
+    transition: none;
+  }
+  .btn:hover,
+  .chip:hover,
+  .btn:active,
+  .chip:active,
+  .send:active,
+  .icon-btn:active {
+    transform: none;
   }
 }

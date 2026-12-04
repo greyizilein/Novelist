@@ -67,7 +67,7 @@ test.describe('on a computer', () => {
     await connect(page, mock.url);
     await say(page, 'Tell me something.');
     await done(page);
-    const reply = await page.locator('.msg.ai > p').boundingBox();
+    const reply = await page.locator('.msg.ai .md').boundingBox();
     const view = await page.locator('.chat-view').boundingBox();
     expect(view!.width).toBeGreaterThan(700);
     expect(reply!.width).toBeLessThan(860);

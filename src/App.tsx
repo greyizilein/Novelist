@@ -1,12 +1,16 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Chat } from './pages/Chat';
-import { Setup } from './pages/Setup';
-import { Settings } from './pages/Settings';
+import { useDbFailed } from './state/dbStatus';
+import { msg } from './messages';
 import { SessionProvider } from './state/session';
 import { SettingsProvider } from './state/settings';
 import { ToastProvider } from './state/toast';
 import { useRoute } from './state/route';
+
+// Setup and Settings are not needed to start writing, so they load only when opened.
+const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 
 /** Shortcuts for a computer: Ctrl+K new chat, Ctrl+, settings, / to jump to the message box. */
 function useShortcuts() {
@@ -38,6 +42,7 @@ function useShortcuts() {
 export default function App() {
   const route = useRoute();
   useShortcuts();
+  const dbFailed = useDbFailed();
   const key = `${route.name}-${route.n}`;
   const withSidebar = route.name === 'chat' || route.name === 'settings';
   return (
@@ -47,9 +52,16 @@ export default function App() {
           <div className="shell" data-route={route.name} data-sidebar={withSidebar}>
             {withSidebar && <Sidebar />}
             <main>
-              {route.name === 'chat' && <Chat key={key} id={route.id} />}
-              {route.name === 'setup' && <Setup key={key} changing={route.id === 'change'} />}
-              {route.name === 'settings' && <Settings key={key} />}
+              {dbFailed && (
+                <p className="banner" role="alert">
+                  {msg.chat.storageOff}
+                </p>
+              )}
+              <Suspense fallback={null}>
+                {route.name === 'chat' && <Chat key={key} id={route.id} />}
+                {route.name === 'setup' && <Setup key={key} changing={route.id === 'change'} />}
+                {route.name === 'settings' && <Settings key={key} />}
+              </Suspense>
             </main>
           </div>
         </ToastProvider>

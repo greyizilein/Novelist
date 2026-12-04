@@ -94,17 +94,17 @@ test.describe('the Humaniser', () => {
     await expect(panel).toContainText('Em dashes');
     await expect(panel).toContainText('not a detector');
 
-    const before = await page.locator('.msg.ai > p').innerText();
+    const before = await page.locator('.msg.ai .md').innerText();
     await panel.getByRole('button', { name: 'Clean up now' }).click();
     await expect(page.getByText(/Fixed \d+ things/)).toBeVisible();
-    const after = await page.locator('.msg.ai > p').innerText();
+    const after = await page.locator('.msg.ai .md').innerText();
     expect(after).not.toBe(before);
     expect(after).not.toMatch(/moreover|furthermore|additionally|utilize|robust|—|testament/i);
     await expect(panel).not.toContainText('Em dashes');
 
     // the cleaned text is what is saved
     await page.reload();
-    await expect(page.locator('.msg.ai > p')).toHaveText(after);
+    await expect(page.locator('.msg.ai .md')).toHaveText(after);
   });
 
   test('Fix with the model asks for another pass that names exactly what was found', async ({

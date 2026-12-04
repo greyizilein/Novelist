@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatList } from '../components/ChatList';
 import { Icon } from '../components/Icon';
+import { Markdown } from '../components/Markdown';
 import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { db } from '../lib/appdb';
 import { BUILT_IN_PROMPTS, sortPrompts, type Draft, type Segment } from '../lib/db';
 import { autoTitle, createDraft } from '../lib/drafts';
 import { analyse, cleanUp, fixRequest } from '../lib/aitells';
-import { buildChatRequest, systemWithVoice } from '../lib/generate';
+import { buildChatRequest, estimateTokens, manuscriptText, systemWithVoice } from '../lib/generate';
 import { KoboldError, streamGenerate } from '../lib/kobold';
 import { downloadFile } from '../lib/notebook';
 import { setCurrentChat } from '../state/currentChat';
@@ -44,6 +45,23 @@ export function Chat({ id }: { id: string | null }) {
 /** Milliseconds from a steady clock. Lives outside the component because it is not a pure function. */
 const clock = (): number => performance.now();
 
+const draftKey = (id: string | null) => `ow-draft:${id ?? 'new'}`;
+const readDraft = (id: string | null): string => {
+  try {
+    return localStorage.getItem(draftKey(id)) ?? '';
+  } catch {
+    return '';
+  }
+};
+const writeDraft = (id: string | null, text: string) => {
+  try {
+    if (text) localStorage.setItem(draftKey(id), text);
+    else localStorage.removeItem(draftKey(id));
+  } catch {
+    /* storage may be blocked; the draft is a convenience only */
+  }
+};
+
 function GearLink() {
   return (
     <a className="icon-btn only-mobile" href="#settings" aria-label={msg.chat.settings}>
@@ -54,8 +72,8 @@ function GearLink() {
 
 interface Stat {
   tokens: number;
-  seconds: number;
   speed: number;
+  first: number;
 }
 
 function promptKind(id: string): 'storyteller' | 'humaniser' | 'assistant' | 'other' {
@@ -72,7 +90,8 @@ function ChatView({ initial }: { initial: Draft | null }) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [messages, setMessages] = useState<Segment[]>(initial?.segments ?? []);
   const [promptId, setPromptId] = useState(initial?.promptId ?? activePromptId);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => readDraft(initial?.id ?? null));
+  const [waited, setWaited] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stat, setStat] = useState<Stat | null>(null);
@@ -86,6 +105,20 @@ function ChatView({ initial }: { initial: Draft | null }) {
   const sampler = samplerFor(session.profile?.name ?? 'default', prompt.preset);
   const system = prompt.usesVoice ? systemWithVoice(prompt.body, voiceSample) : prompt.body;
   const last = messages[messages.length - 1];
+  const waiting = busy && last?.who === 'ai' && last.text === '';
+  const rich = promptKind(promptId) === 'assistant';
+  const used = estimateTokens(system) + estimateTokens(manuscriptText(messages));
+
+  // Count the seconds while the model reads the conversation before its first word.
+  useEffect(() => {
+    if (!waiting) return;
+    const t0 = clock();
+    const tick = setInterval(() => setWaited(Math.floor((clock() - t0) / 1000)), 500);
+    return () => {
+      clearInterval(tick);
+      setWaited(0);
+    };
+  }, [waiting]);
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -106,6 +139,11 @@ function ChatView({ initial }: { initial: Draft | null }) {
   useEffect(() => {
     if (!input && box.current) box.current.style.height = 'auto';
   }, [input]);
+
+  // Keep what is typed but not sent, so a reload or a lost tab does not lose it.
+  useEffect(() => {
+    writeDraft(chatId, input);
+  }, [chatId, input]);
 
   const save = useCallback(
     (cid: string, segments: Segment[]) =>
@@ -137,14 +175,28 @@ function ChatView({ initial }: { initial: Draft | null }) {
     const started = clock();
     let tokens = 0;
     let text = '';
+    let first = 0;
+    let frame = 0;
+    let lastSave = started;
+    const shownNow = () => (prefill ? prefill + text : text.replace(/^\s+/, ''));
+    // Redraw at most once per screen refresh, however fast the tokens arrive.
+    const flush = () => {
+      frame = 0;
+      setMessages([...base, { who: 'ai', text: shownNow() }]);
+      window.scrollTo({ top: document.body.scrollHeight });
+    };
     try {
       for await (const chunk of streamGenerate(session.info.baseUrl, request, ctrl.signal)) {
         if (!chunk.token) continue;
+        if (tokens === 0) first = (clock() - started) / 1000;
         tokens += 1;
         text += chunk.token;
-        const shown = prefill ? prefill + text : text.replace(/^\s+/, '');
-        setMessages([...base, { who: 'ai', text: shown }]);
-        window.scrollTo({ top: document.body.scrollHeight });
+        if (!frame) frame = requestAnimationFrame(flush);
+        // Save a partial reply now and then, so a crash or closed tab keeps most of it.
+        if (clock() - lastSave > 2000) {
+          lastSave = clock();
+          void save(cid, [...base, { who: 'ai', text: shownNow() }]);
+        }
       }
     } catch (err) {
       if (err instanceof KoboldError) {
@@ -154,14 +206,15 @@ function ChatView({ initial }: { initial: Draft | null }) {
         throw err;
       }
     } finally {
-      const full = (prefill ? prefill + text : text.replace(/^\s+/, '')).trimEnd();
+      if (frame) cancelAnimationFrame(frame);
+      const full = shownNow().trimEnd();
       const done: Segment[] = full ? [...base, { who: 'ai', text: full }] : base;
       setMessages(done);
-      save(cid, done);
+      void save(cid, done);
       const seconds = (clock() - started) / 1000;
       if (tokens > 1 && seconds > 0) {
         const speed = tokens / seconds;
-        setStat({ tokens, seconds, speed });
+        setStat({ tokens, speed, first });
         session.reportSpeed(speed);
       }
       abort.current = null;
@@ -192,6 +245,7 @@ function ChatView({ initial }: { initial: Draft | null }) {
     const text = input;
     if (!text.trim() || busy || !live) return;
     setInput('');
+    writeDraft(chatId, '');
     void sendText(text);
   };
 
@@ -360,10 +414,14 @@ function ChatView({ initial }: { initial: Draft | null }) {
               </div>
             ) : (
               <div className="msg ai" key={i}>
-                <p>
-                  {m.text}
-                  {busy && i === messages.length - 1 && <span className="caret" />}
-                </p>
+                {m.text === '' ? (
+                  <p className="muted thinking">
+                    {waited > 1 ? msg.chat.thinkingFor(waited) : msg.chat.thinking}
+                  </p>
+                ) : (
+                  <Markdown text={m.text} rich={rich} />
+                )}
+                {busy && i === messages.length - 1 && m.text !== '' && <span className="caret" />}
                 {!(busy && i === messages.length - 1) && (
                   <div className="acts">
                     <button className="btn ghost sm" type="button" onClick={() => copy(m.text)}>
@@ -403,7 +461,7 @@ function ChatView({ initial }: { initial: Draft | null }) {
                     )}
                     {i === messages.length - 1 && stat && (
                       <span className="stat">
-                        {msg.chat.stat(stat.tokens, stat.seconds, stat.speed)}
+                        {msg.chat.stat(stat.tokens, stat.speed, stat.first)}
                       </span>
                     )}
                   </div>
@@ -464,7 +522,12 @@ function ChatView({ initial }: { initial: Draft | null }) {
             </button>
           )}
         </div>
-        <p className="kbd-hint">{msg.chat.keys}</p>
+        <p className="kbd-hint">
+          {msg.chat.keys}
+          {live && session.info && used > 0 && (
+            <span className="ctx"> · {msg.chat.context(used, session.info.maxContext)}</span>
+          )}
+        </p>
       </div>
 
       <Sheet

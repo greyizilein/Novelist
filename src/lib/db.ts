@@ -1,5 +1,4 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { z } from 'zod';
 import type { PresetId } from './profiles';
 
 export interface Segment {
@@ -117,33 +116,7 @@ export function wordCount(segments: Segment[]): number {
   return text ? text.split(/\s+/).length : 0;
 }
 
-const exportSchema = z.object({
-  app: z.literal('offline-writer'),
-  version: z.literal(1),
-  exportedAt: z.number(),
-  drafts: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      promptId: z.string(),
-      createdAt: z.number(),
-      updatedAt: z.number(),
-      segments: z.array(z.object({ who: z.enum(['me', 'ai']), text: z.string() })),
-    }),
-  ),
-  prompts: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      body: z.string(),
-      builtIn: z.boolean(),
-      v: z.number().optional(),
-      preset: z.enum(['tight', 'balanced', 'creative']).optional(),
-      usesVoice: z.boolean().optional(),
-    }),
-  ),
-});
-export type ExportFile = z.infer<typeof exportSchema>;
+export type ExportFile = import('./exportSchema').ExportFile;
 
 export async function exportAll(db: AppDb): Promise<ExportFile> {
   return {
@@ -160,6 +133,8 @@ export async function importAll(
   db: AppDb,
   json: unknown,
 ): Promise<{ drafts: number; prompts: number }> {
+  // The checker is only needed when someone imports a backup, so it loads then.
+  const { exportSchema } = await import('./exportSchema');
   const file = exportSchema.parse(json);
   await db.transaction('rw', db.drafts, db.prompts, async () => {
     await db.drafts.bulkPut(file.drafts);

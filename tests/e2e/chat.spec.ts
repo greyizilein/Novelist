@@ -58,7 +58,7 @@ test.describe('the chat', () => {
     await expect(page.getByText('Give me an idea, a scene or a few lines')).toBeVisible();
     await say(page, 'A well in the desert at dusk.');
     await expect(page.locator('.msg.me')).toContainText('A well in the desert at dusk.');
-    await expect(page.locator('.msg.ai p')).toContainText('A single line of footprints', {
+    await expect(page.locator('.msg.ai .md')).toContainText('A single line of footprints', {
       timeout: 10_000,
     });
     await expect(page.locator('.stat')).toContainText('tok/s');
@@ -108,11 +108,11 @@ test.describe('the chat', () => {
     await done(page);
     await expect(page.locator('.msg.ai')).toHaveCount(1);
 
-    const before = await page.locator('.msg.ai p').innerText();
+    const before = await page.locator('.msg.ai .md').innerText();
     await page.getByRole('button', { name: 'Continue' }).click();
     await done(page);
     await expect(page.locator('.msg.ai')).toHaveCount(1);
-    const after = await page.locator('.msg.ai p').innerText();
+    const after = await page.locator('.msg.ai .md').innerText();
     expect(after.startsWith(before.trimEnd())).toBe(true);
     expect(after.length).toBeGreaterThan(before.length);
     expect(lastRequest(mock).prompt.endsWith(before.trimEnd())).toBe(true);
@@ -160,7 +160,7 @@ test.describe('the chat', () => {
     await done(page);
     await page.reload();
     await expect(page.locator('.msg.me')).toContainText('The salt road.');
-    await expect(page.locator('.msg.ai > p')).toContainText('A single line of footprints');
+    await expect(page.locator('.msg.ai .md')).toContainText('A single line of footprints');
 
     let panel = await chatsPanel(page);
     await expect(panel.getByRole('heading', { name: 'The salt road.' })).toBeVisible();

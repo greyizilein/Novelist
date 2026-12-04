@@ -10,7 +10,20 @@ export const msg = {
       speed > 0 ? `${model} · ${Math.round(speed)} tok/s` : model,
   },
 
+  crash: {
+    title: 'Something went wrong',
+    body: 'Your chats are safe on this device. Reload the page. If it happens again, save a backup first.',
+    reload: 'Reload',
+    save: 'Save a backup',
+  },
+
   chat: {
+    thinking: 'Thinking…',
+    thinkingFor: (s: number) => `Thinking… ${s} s`,
+    storageOff:
+      'This browser will not let Offline Writer keep chats, which can happen in a private window. You can still chat, but nothing will be saved.',
+    context: (used: number, max: number) =>
+      `${used.toLocaleString('en-GB')} of ${max.toLocaleString('en-GB')} tokens`,
     newChat: 'New chat',
     untitled: 'New chat',
     chats: 'Chats',
@@ -66,8 +79,8 @@ export const msg = {
     deleteConfirm: 'Delete this chat?',
     cancel: 'Cancel',
     notFound: 'That chat is not on this device.',
-    stat: (tokens: number, seconds: number, speed: number) =>
-      `${tokens} tokens · ${seconds.toFixed(1)} s · ${Math.round(speed)} tok/s`,
+    stat: (tokens: number, speed: number, first: number) =>
+      `${tokens} tokens · first token ${first.toFixed(1)} s · ${Math.round(speed)} tok/s`,
     wordsAgo: (when: string) => when,
   },
 
