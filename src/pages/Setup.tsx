@@ -30,6 +30,10 @@ export function Setup({ changing }: { changing: boolean }) {
   // Someone who has been through it once lands on the last step: just tap Open Colab.
   const [index, setIndex] = useState(() => (!changing && onboarded ? STEPS - 1 : 0));
   const track = useRef<HTMLDivElement>(null);
+  const indexRef = useRef(index);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
   // Where a gliding slide is headed. While it is on its way the scroll position says nothing about the step.
   const target = useRef<number | null>(null);
   const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -49,12 +53,17 @@ export function Setup({ changing }: { changing: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
-      if (e.key === 'ArrowRight' && index < STEPS - 1) go(index + 1);
-      if (e.key === 'ArrowLeft' && index > 0) go(index - 1);
+      // the step the slides are heading for, so fast key presses add up instead of reading an old value
+      const at =
+        target.current !== null && track.current
+          ? Math.round(target.current / track.current.clientWidth)
+          : indexRef.current;
+      if (e.key === 'ArrowRight' && at < STEPS - 1) go(at + 1);
+      if (e.key === 'ArrowLeft' && at > 0) go(at - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [index, go]);
+  }, [go]);
 
   // Open on the right slide without animating.
   useEffect(() => {

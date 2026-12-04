@@ -150,6 +150,7 @@ test.describe('on a computer', () => {
 
   test('the setup steps respond to the arrow keys', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('.dots i:nth-child(1)')).toHaveAttribute('aria-current', 'step');
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('.dots i:nth-child(2)')).toHaveAttribute('aria-current', 'step');
     await page.keyboard.press('ArrowRight');
