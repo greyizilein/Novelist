@@ -550,3 +550,70 @@ body::before {
     display: inline-flex;
   }
 }
+
+/* Sheets, bars and wizard footer sit on solid or softly faded grounds so nothing shows through them */
+.sheet {
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -12px 40px rgba(20, 50, 30, 0.18);
+}
+.sheet .item,
+.sheet .list {
+  background: var(--surface-2);
+}
+.scrim {
+  background: rgba(10, 30, 15, 0.38);
+}
+.top {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 88%, transparent) 55%,
+    transparent
+  );
+}
+.pager-bar {
+  background: linear-gradient(to top, var(--bg) 62%, transparent);
+  border-top: 0;
+  backdrop-filter: none;
+}
+.pager-bar-in .btn {
+  min-width: 96px;
+}
+.opt {
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+.opt[aria-pressed='true'] {
+  border-color: var(--fg);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--fg);
+}
+.list {
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.item {
+  background: transparent;
+}
+.tag {
+  border-radius: 999px;
+}
+.slide-title {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.eyebrow {
+  color: var(--fg-2);
+  font-weight: 600;
+}
+.toast {
+  border-radius: 999px;
+  background: #14181a;
+  color: #fff;
+}
+
+.composer .send {
+  background: var(--fg);
+  color: var(--bg);
+}
